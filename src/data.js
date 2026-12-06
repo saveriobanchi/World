@@ -13,6 +13,7 @@ const DOMAIN={
   magic:{n:'Magic',c:'#a99ccc',p:'orchil',sig:'M15 3.5a8.5 8.5 0 1 0 0 17a7 7 0 1 1 0-17Z'},
   monster:{n:'Monsters',c:'#b9475a',p:'dragon’s blood',sig:'M14 2.5a6 6 0 1 0 0 11a4.8 4.8 0 1 1 0-11ZM10.5 13.5v8M7 18h7'},
   knowledge:{n:'Knowledge',c:'#86a3c4',p:'lapis',sig:'M12 12m-7.5 0a7.5 7.5 0 1 0 15 0a7.5 7.5 0 1 0-15 0M4.5 12h15'},
+  fate:{n:'Fate',c:'#c0533f',p:'red thread',sig:'M12 3v18M7 8h10'},
   death:{n:'Death',c:'#958c80',p:'bone black',sig:'M7 4.5h7M10.5 2v13c0-4.5 7-4.5 7 .5c0 3-3 3.5-3 6'},
 };
 const DOMAIN_KEYS=Object.keys(DOMAIN);
@@ -29,7 +30,7 @@ const CAT={
   market:['building-store','economy'],wonder:['building-monument','economy'],
   faith:['building-church','faith'],prophet:['script','faith'],schism:['git-fork','faith'],pilgrim:['pray','faith'],holy:['sparkles','faith'],
   tech:['flask','knowledge'],scholar:['book-2','knowledge'],explorer:['compass','knowledge'],
-  mage:['wand','magic'],blight:['spiral','magic'],comet:['comet','magic'],omen:['moon','magic'],
+  mage:['wand','magic'],blight:['spiral','magic'],comet:['comet','magic'],fate:['crystal','fate'],omen:['moon','magic'],
   harvest:['wheat','nature'],winter:['snowflake','nature'],storm:['storm','nature'],thaw:['sun','nature'],
   famine:['grain','disaster'],quake:['volcano','disaster'],flood:['droplet','disaster'],fire:['flame','disaster'],
   dragon:['dragon','monster'],giant:['hand-rock','monster'],lich:['skull','monster'],serpent:['ripple','monster'],slay:['medal','monster'],

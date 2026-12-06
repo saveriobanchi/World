@@ -1,7 +1,7 @@
 /* =====================================================================
    TERRAIN · the land itself, derived entirely from the seed
    ===================================================================== */
-function fields(nx,ny,seed){
+function fields(nx,ny,seed,shape){
   const A=W/H,X0=nx*A*2.6,Y0=ny*2.6;
   const wx=(fbm(X0*.8,Y0*.8,seed+11,3)-.5)*1.6,wy=(fbm(X0*.8+9.1,Y0*.8+3.7,seed+17,3)-.5)*1.6;
   let e=fbm(X0+wx,Y0+wy,seed,6);
@@ -9,7 +9,12 @@ function fields(nx,ny,seed){
   const rr=1-Math.abs(fbm(X0*1.7+3,Y0*1.7+8,seed+23,4)*2-1);e+=Math.max(0,e-.5)*rr*rr*.35;
   const dx=Math.abs(nx-.5)*2,dy=Math.abs(ny-.5)*2,d=Math.max(dx,dy*.95);
   e=e-Math.pow(d,5)*.45+.02*(1-d);
-  return [e,fbm(X0*1.3+40,Y0*1.3+11,seed+31,4),fbm(X0*1.1+70,Y0*1.1+5,seed+47,3)];
+  // the shape of the lands bends the height; the warmth is given back so the interior does not freeze
+  let lift=0;
+  if(shape==='isles')lift=(fbm(X0*2.3+5,Y0*2.3+2,seed+61,4)-.5)*.42-Math.pow(d,3)*.12;
+  else if(shape==='pangaea')lift=(.5-Math.hypot((nx-.5)*1.25,(ny-.5)*1.1))*.3;
+  e+=lift;
+  return [e,fbm(X0*1.3+40,Y0*1.3+11,seed+31,4),fbm(X0*1.1+70,Y0*1.1+5,seed+47,3)+Math.max(0,lift)*2.4];
 }
 function tempAt(ny,e,tn,g){return(1-Math.abs(ny-.5)*2)*.85+(tn-.5)*.6+.12-Math.max(0,e-g.sea)*1.6}
 function biomeOf(e,m,t,g){
@@ -63,11 +68,12 @@ function contour(E,w,h,lev){
 }
 function strokeSegs(c,segs,sc){c.beginPath();for(let k=0;k<segs.length;k+=4){c.moveTo((segs[k]+.5)*sc,(segs[k+1]+.5)*sc);c.lineTo((segs[k+2]+.5)*sc,(segs[k+3]+.5)*sc)}c.stroke()}
 
-function genTerrain(seed){
+const SEA_Q={isles:.66,continents:.55,pangaea:.42};
+function genTerrain(seed,shape){
   const elev=new Float32Array(N),mo=new Float32Array(N),tn=new Float32Array(N);
-  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=fields((x+.5)/W,(y+.5)/H,seed),i=y*W+x;elev[i]=f[0];mo[i]=f[1];tn[i]=f[2]}
-  const sorted=Float32Array.from(elev).sort();const si=Math.floor(N*.55);const land=sorted.subarray(si);
-  const g={seed,sea:sorted[si],hill:land[Math.floor(land.length*.72)],mount:land[Math.floor(land.length*.88)],peak:land[Math.floor(land.length*.975)],
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=fields((x+.5)/W,(y+.5)/H,seed,shape),i=y*W+x;elev[i]=f[0];mo[i]=f[1];tn[i]=f[2]}
+  const sorted=Float32Array.from(elev).sort();const si=Math.floor(N*(SEA_Q[shape]||.55));const land=sorted.subarray(si);
+  const g={seed,shape,sea:sorted[si],hill:land[Math.floor(land.length*.72)],mount:land[Math.floor(land.length*.88)],peak:land[Math.floor(land.length*.975)],
     mMin:1,mMax:0,elev,biome:new Uint8Array(N),fert:new Float32Array(N),river:new Uint8Array(N),coast:new Uint8Array(N),best:new Float32Array(N),
     nearMtn:new Uint8Array(N),res:new Uint8Array(N),seaDist:new Uint8Array(N),land:0,rivers:[]};
   for(let i=0;i<N;i++){if(mo[i]<g.mMin)g.mMin=mo[i];if(mo[i]>g.mMax)g.mMax=mo[i]}
@@ -109,7 +115,7 @@ function genTerrain(seed){
 
 function paintTerrain(g,seed,nm){
   const Ep=new Float32Array(PW*PH),Mp=new Float32Array(PW*PH),Tp=new Float32Array(PW*PH);
-  for(let py=0;py<PH;py++)for(let px=0;px<PW;px++){const ny=(py+.5)/PH,f=fields((px+.5)/PW,ny,seed),i=py*PW+px;Ep[i]=f[0];Mp[i]=nm(f[1]);Tp[i]=tempAt(ny,f[0],f[2],g)}
+  for(let py=0;py<PH;py++)for(let px=0;px<PW;px++){const ny=(py+.5)/PH,f=fields((px+.5)/PW,ny,seed,g.shape),i=py*PW+px;Ep[i]=f[0];Mp[i]=nm(f[1]);Tp[i]=tempAt(ny,f[0],f[2],g)}
   const base=document.createElement('canvas');base.width=PW;base.height=PH;const bc=base.getContext('2d');
   const img=bc.createImageData(PW,PH),d=img.data;
   for(let py=0;py<PH;py++)for(let px=0;px<PW;px++){

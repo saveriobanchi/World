@@ -16,6 +16,7 @@
     <div class="t-name" id="worldName">&nbsp;</div>
     <div class="t-rule" aria-hidden="true"><i></i><svg viewBox="0 0 12 12"><path d="M6 0Q6.9 5.1 12 6Q6.9 6.9 6 12Q5.1 6.9 0 6Q5.1 5.1 6 0Z"/></svg><i></i></div>
     <div class="t-era" id="eraName">&nbsp;</div>
+    <div class="t-kpis" id="kpis"></div>
   </header>
 
   <div class="clock card" role="group" aria-label="Time">
@@ -54,25 +55,25 @@
     <div class="opt"><span>Names</span><div class="words" id="optLabels"><button type="button" data-v="0">none</button><button type="button" data-v="1">few</button><button type="button" data-v="2" aria-pressed="true">all</button></div></div>
     <div class="label">The world</div>
     <p class="note" id="seedNote"></p>
-    <button class="btn-line danger" type="button" id="newBtn"><span>Begin a new world</span></button>
+    <button class="btn-line gold" type="button" id="newBtn"><span>Genesis: begin a new world</span></button>
+    <div class="label">Credits</div>
+    <p class="note">Engravings and tarot art generated with Higgsfield. Symbols from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0). Type: Cormorant Garamond &amp; Jost (OFL).</p>
     <div class="label">Keys</div>
     <div class="keys"><span><kbd>Space</kbd>pause</span><span><kbd>1–5</kbd>pace</span><span><kbd>/</kbd>index</span><span><kbd>F</kbd>follow</span><span><kbd>B</kbd>codex</span><span><kbd>Esc</kbd>back</span></div>
   </div>
 
-  <nav class="rail" aria-label="Map layers" id="modeRail">
-    <button type="button" data-m="realms" aria-pressed="true" data-tip="Realms"><svg class="i"><use href="#i-building-castle"/></svg></button>
-    <button type="button" data-m="peoples" aria-pressed="false" data-tip="Peoples"><svg class="i"><use href="#i-users"/></svg></button>
-    <button type="button" data-m="faith" aria-pressed="false" data-tip="Faiths"><svg class="i"><use href="#i-building-church"/></svg></button>
-    <button type="button" data-m="military" aria-pressed="false" data-tip="Wars &amp; armies"><svg class="i"><use href="#i-swords"/></svg></button>
-    <button type="button" data-m="diplomacy" aria-pressed="false" data-tip="Friends &amp; foes"><svg class="i"><use href="#i-heart-handshake"/></svg></button>
-    <button type="button" data-m="trade" aria-pressed="false" data-tip="Trade"><svg class="i"><use href="#i-route"/></svg></button>
-    <button type="button" data-m="knowledge" aria-pressed="false" data-tip="Knowledge"><svg class="i"><use href="#i-flask"/></svg></button>
-    <button type="button" data-m="density" aria-pressed="false" data-tip="Population"><svg class="i"><use href="#i-chart-dots"/></svg></button>
-    <button type="button" data-m="terrain" aria-pressed="false" data-tip="Terrain"><svg class="i"><use href="#i-mountain"/></svg></button>
-    <span class="node" aria-hidden="true"></span>
-    <button type="button" id="zin" aria-label="Zoom in" data-tip="Closer"><svg class="i"><use href="#i-plus"/></svg></button>
-    <button type="button" id="zout" aria-label="Zoom out" data-tip="Further"><svg class="i"><use href="#i-minus"/></svg></button>
-    <button type="button" id="zreset" aria-label="Whole world" data-tip="Whole world"><svg class="i"><use href="#i-compass"/></svg></button>
+  <nav class="lenses" aria-label="Map lens" id="modeRail">
+    <div class="lz-h">Lens</div>
+    <button type="button" data-m="realms" aria-pressed="true">Realms</button>
+    <button type="button" data-m="peoples" aria-pressed="false">Peoples</button>
+    <button type="button" data-m="faith" aria-pressed="false">Faiths</button>
+    <button type="button" data-m="military" aria-pressed="false">Wars</button>
+    <button type="button" data-m="diplomacy" aria-pressed="false">Friends &amp; foes</button>
+    <button type="button" data-m="trade" aria-pressed="false">Trade</button>
+    <button type="button" data-m="knowledge" aria-pressed="false">Learning</button>
+    <button type="button" data-m="density" aria-pressed="false">Souls</button>
+    <button type="button" data-m="terrain" aria-pressed="false">The land</button>
+    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in" data-tip="Closer"><svg class="i"><use href="#i-plus"/></svg></button><button type="button" id="zout" aria-label="Zoom out" data-tip="Further"><svg class="i"><use href="#i-minus"/></svg></button><button type="button" id="zreset" aria-label="Whole world" data-tip="Whole world"><svg class="i"><use href="#i-compass"/></svg></button></div>
   </nav>
   <aside class="legend card" id="legend" aria-live="polite"></aside>
 
@@ -96,16 +97,22 @@
     <div class="view scroll" id="view-ages" hidden><canvas id="ages"></canvas></div>
     <div class="view scroll" id="view-almanac" hidden></div>
     <div class="view" id="view-detail" hidden>
-      <div class="crumbs"><button type="button" class="back" id="backBtn"><svg class="i"><use href="#i-arrow-left"/></svg><span id="backLbl">Back</span></button><button type="button" class="ring sm" id="locateBtn" data-tip="Find on the map"><svg class="i"><use href="#i-crosshair"/></svg></button></div>
+      <div class="crumbs"><button type="button" class="back" id="backBtn"><svg class="i"><use href="#i-arrow-left"/></svg><span id="backLbl">Back</span></button><span class="crumb-acts"><button type="button" class="ring sm thread-btn" id="threadBtn" data-tip="Follow the red thread"><svg viewBox="0 0 24 24" class="i"><path d="M4 18c3-9 6 3 9-5s4-6 7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8"/></svg></button><button type="button" class="ring sm" id="locateBtn" data-tip="Find on the map"><svg class="i"><use href="#i-crosshair"/></svg></button></span></div>
       <div class="scroll detail" id="detail"></div>
     </div>
   </aside>
 
-  <section class="inset" aria-label="Inset map"><canvas id="minimap"></canvas></section>
-  <section class="strip card" aria-label="Population through the years">
-    <div class="kpis" id="kpis"></div>
+  <section class="strip card" aria-label="The atlas of years">
+    <div class="strip-h"><span class="lz-h">The atlas of years</span><span class="scrub-lbl" id="scrubLbl">Drag across the years to turn the atlas back</span><button type="button" class="btn-mini" id="scrubBack" hidden>Return to the present</button></div>
     <div class="chart-box"><canvas id="chart"></canvas><div class="chart-tip" id="chartTip" hidden></div></div>
   </section>
+
+  <div class="thread card" id="thread" hidden aria-live="polite"></div>
+  <section class="fate" aria-label="Fate's hand">
+    <div class="hand" id="hand" role="list" aria-label="Omens in your hand"></div>
+    <div class="omen-next" id="omenNext"></div>
+  </section>
+  <div class="cast card" id="cast" hidden role="dialog" aria-label="Lay an omen"></div>
 
   <div class="heralds" id="toasts" aria-live="polite"></div>
   <div class="scrim" id="scrim" hidden></div>
@@ -115,12 +122,26 @@
     <div class="idx-res" id="palRes"></div>
   </div>
   <div class="modal card" id="banner" hidden></div>
+  <form class="modal card genesis" id="genesis" hidden>
+    <h3>Genesis</h3>
+    <p>Every world begins as a seed. Choose what this one will be made of, or leave it to chance.</p>
+    <div class="g-grid">
+      <label class="g-f"><span class="lz-h">The world's name</span><input id="gName" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
+      <label class="g-f"><span class="lz-h">Seed</span><input id="gSeed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
+    </div>
+    <div class="g-f"><span class="lz-h">The lands</span><div class="choice" data-k="land"><button type="button" data-v="isles">Scattered isles</button><button type="button" data-v="continents" aria-pressed="true">Continents</button><button type="button" data-v="pangaea">One great land</button></div></div>
+    <div class="g-f"><span class="lz-h">First peoples</span><div class="choice multi" data-k="races"><button type="button" data-v="human" aria-pressed="true">Humans</button><button type="button" data-v="elf" aria-pressed="true">Elves</button><button type="button" data-v="dwarf" aria-pressed="true">Dwarves</button><button type="button" data-v="orc" aria-pressed="true">Orcs</button><button type="button" data-v="halfling" aria-pressed="true">Halflings</button></div></div>
+    <div class="g-f"><span class="lz-h">How many hearths</span><div class="choice" data-k="peoples"><button type="button" data-v="5">A few</button><button type="button" data-v="9" aria-pressed="true">Nine</button><button type="button" data-v="14">Teeming</button></div></div>
+    <div class="g-f"><span class="lz-h">Monsters</span><div class="choice" data-k="monsters"><button type="button" data-v=".4">Rare</button><button type="button" data-v="1" aria-pressed="true">Of legend</button><button type="button" data-v="2.2">A plague of them</button></div></div>
+    <div class="g-f"><span class="lz-h">Magic</span><div class="choice" data-k="magic"><button type="button" data-v=".4">Faint</button><button type="button" data-v="1" aria-pressed="true">Strong</button><button type="button" data-v="2.5">Wild</button></div></div>
+    <div class="g-f"><span class="lz-h">Fate's hand</span><div class="choice" data-k="fate"><button type="button" data-v="6">Generous</button><button type="button" data-v="10" aria-pressed="true">Measured</button><button type="button" data-v="20">Sparing</button><button type="button" data-v="100000">Only watch</button></div></div>
+    <div class="g-acts"><button type="button" class="btn-line" id="gCancel"><span>Keep this world</span></button><button type="submit" class="btn-line gold"><span>Let it begin</span></button></div>
+  </form>
   <div class="loading" id="loading">
     <img class="load-card" id="loadCard" alt="">
     <div class="load-title">The Living Atlas</div>
     <div class="load-sub" id="loadingSub">raising mountains</div>
   </div>
-  <footer class="credit">Engravings: generated with Higgsfield · Emblems &amp; symbols: <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0) · Type: Cormorant Garamond &amp; Jost (OFL)</footer>
 </div>
 <div id="sprite" aria-hidden="true"></div>
 

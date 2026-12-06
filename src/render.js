@@ -49,7 +49,7 @@ function stepCamera(dt){if(!cam)return;const k=1-Math.pow(.02,dt);view.z=lerp(vi
 function realmRGB(r){if(r.overlord!=null&&mode==='realms'){const o=S.realms[r.overlord];if(o)return mix3(r.rgb,o.rgb,.5)}return r.rgb}
 function rebuildPol(){
   dirtyPol=false;
-  const img=pctx.createImageData(W,H),d=img.data,o=S.owner;
+  const img=pctx.createImageData(W,H),d=img.data,o=scrub?scrub.o:S.owner;
   const sr=sel&&sel.t==='r'?sel.id:-1;
   if(mode==='density'){
     const heat=new Float32Array(N);
@@ -143,6 +143,8 @@ function drawBackground(s,political){
   const tint=SEASON_TINT[S.season];if(tint){c.fillStyle=tint;c.fillRect(0,0,W,H)}
   if(S.season===3||S.winter>S.year){const a=S.winter>S.year?.4:.2;const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,`rgba(242,247,255,${a})`);g.addColorStop(.3,'rgba(242,247,255,0)');g.addColorStop(.7,'rgba(242,247,255,0)');g.addColorStop(1,`rgba(242,247,255,${a})`);c.fillStyle=g;c.fillRect(0,0,W,H)}
   // political colour goes on like watercolour: multiplied into the paper so the engraving shows through
+  // the past is printed in sepia
+  if(scrub){c.globalCompositeOperation='multiply';c.fillStyle='rgba(214,180,128,.5)';c.fillRect(0,0,W,H);c.globalCompositeOperation='source-over'}
   if(mode!=='terrain'){if(mode!=='density')c.globalCompositeOperation='multiply';c.globalAlpha=mode==='density'?.8:mode==='trade'?.3:mode==='military'?.42:.44;c.drawImage(polCv,0,0,W,H);c.globalAlpha=1;c.globalCompositeOperation='source-over'}
   c.lineCap='round';c.lineJoin='round';
   if(political){
@@ -151,7 +153,7 @@ function drawBackground(s,political){
     c.strokeStyle='rgba(30,22,14,.8)';c.lineWidth=1.2/s;c.stroke(paths.hard);
   }
   c.strokeStyle='#a8382c';c.lineWidth=2.2/s;c.stroke(paths.sel);
-  if(mode!=='density'){c.strokeStyle='rgba(70,50,30,.55)';c.lineWidth=Math.max(.8,1.05*Math.sqrt(view.z))/s;c.setLineDash([2.4/s,2/s]);c.stroke(net.roads);c.setLineDash([])}
+  if(mode!=='density'&&!scrub){c.strokeStyle='rgba(70,50,30,.55)';c.lineWidth=Math.max(.8,1.05*Math.sqrt(view.z))/s;c.setLineDash([2.4/s,2/s]);c.stroke(net.roads);c.setLineDash([])}
 }
 
 /* ---------- settlements ---------- */
@@ -207,21 +209,23 @@ function draw(now,dt){
   const political=mode!=='terrain'&&mode!=='density';
   if(dirtyNet){rebuildNet();bgKey=''}
   if(farmDirty)rebuildFarms();
-  const key=[cw,ch,dpr,view.z.toFixed(4),view.ox.toFixed(1),view.oy.toFixed(1),mode,polVer,S.season,S.winter>S.year,opts.farms].join('|');
+  const key=[cw,ch,dpr,view.z.toFixed(4),view.ox.toFixed(1),view.oy.toFixed(1),mode,polVer,S.season,S.winter>S.year,opts.farms,scrub?scrub.y:-1].join('|');
   if(key!==bgKey){bgKey=key;drawBackground(s,political);miniDirty=true}
   ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bgCv,0,0);
   ctx.setTransform(dpr*s,0,0,dpr*s,dpr*view.ox,dpr*view.oy);
-  if(S.scars.length){ctx.globalAlpha=.5+Math.sin(T*2)*.12;ctx.drawImage(scarCv,0,0,W,H);ctx.globalAlpha=1}
+  const past=!!scrub;
+  if(casting&&casting.hover&&casting.hover.ok&&casting.hover.target.r){const p=paths.edge[casting.hover.target.r.id];if(p){ctx.strokeStyle='rgba(192,83,63,.95)';ctx.lineWidth=2.6/s;ctx.setLineDash([3/s,2/s]);ctx.lineDashOffset=-T*8/s;ctx.stroke(p);ctx.setLineDash([])}}
+  if(S.scars.length&&!past){ctx.globalAlpha=.5+Math.sin(T*2)*.12;ctx.drawImage(scarCv,0,0,W,H);ctx.globalAlpha=1}
   ctx.lineCap='round';ctx.lineJoin='round';
-  if(political){ctx.strokeStyle='rgba(255,107,91,.95)';ctx.lineWidth=2.2/s;ctx.setLineDash([4/s,3/s]);ctx.lineDashOffset=-T*12/s;ctx.stroke(paths.war);ctx.setLineDash([])}
-  if(mode!=='density'&&mode!=='military'){
+  if(political&&!past){ctx.strokeStyle='rgba(255,107,91,.95)';ctx.lineWidth=2.2/s;ctx.setLineDash([4/s,3/s]);ctx.lineDashOffset=-T*12/s;ctx.stroke(paths.war);ctx.setLineDash([])}
+  if(mode!=='density'&&mode!=='military'&&!past){
     const tm=mode==='trade'?1.7:1;
     for(const r of net.land){ctx.strokeStyle=mode==='trade'?'rgba(168,56,44,.8)':'rgba(168,56,44,.38)';ctx.lineWidth=(.8+r.v*.1)*tm/s;ctx.setLineDash([5/s,4/s]);ctx.lineDashOffset=-T*14/s;ctx.stroke(r.p)}
     for(const r of net.sea){ctx.strokeStyle='rgba(226,208,170,.55)';ctx.lineWidth=(1+r.v*.1)*tm/s;ctx.setLineDash([2/s,5/s]);ctx.lineDashOffset=-T*10/s;ctx.stroke(r.p)}
     ctx.setLineDash([]);
   }
   // campaigns: each marching army draws its line of advance
-  for(const a of S.armies){if(a.target==null||a.state==='retreat')continue;const t=X.byId.get(a.target);if(!t)continue;
+  if(!past)for(const a of S.armies){if(a.target==null||a.state==='retreat')continue;const t=X.byId.get(a.target);if(!t)continue;
     ctx.strokeStyle=S.realms[a.realm].color;ctx.globalAlpha=.75;ctx.lineWidth=1.4/s;ctx.setLineDash([3/s,3/s]);ctx.lineDashOffset=-T*10/s;
     ctx.beginPath();ctx.moveTo((a._x??a.x)+.5,(a._y??a.y)+.5);ctx.lineTo(t.x+.5,t.y+.5);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1}
   if(hover&&hover.cell!=null){ctx.strokeStyle='rgba(30,22,14,.85)';ctx.lineWidth=1.2/s;ctx.strokeRect(hover.cell%W,(hover.cell/W)|0,1,1)}
@@ -235,6 +239,7 @@ function draw(now,dt){
   const boxes=[];
   const fits=(x,y,w,h)=>{for(const b of boxes)if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return false;boxes.push([x,y,w,h]);return true};
   const inView=(x,y,m=24)=>x>-m&&y>-m&&x<cw+m&&y<ch+m;
+  if(past){drawPast(sx,sy,fits,inView);drawOverlays(now,sx,sy,T);return}
   // ruins
   for(const r of S.ruins){const x=sx(r.x),y=sy(r.y);if(!inView(x,y))continue;
     if(view.z>=2.2&&ARTIMG.stamp.tower){const im=ARTIMG.stamp.tower,w=16*Math.min(1.4,Math.sqrt(view.z/2.2)),h=w*im.height/im.width;ctx.globalAlpha=.85;ctx.drawImage(im,x-w/2,y-h*.8,w,h);ctx.globalAlpha=1}
@@ -308,13 +313,55 @@ function draw(now,dt){
       ctx.globalAlpha=Math.min(1,(1-a)*4);drawToken(ctx,'sailboat',sx(px),sy(py)+Math.sin(T*6),24,'#ece2cf',{bg:1,ring:pal('economy')});ctx.globalAlpha=1;continue}
     const a=Math.max(0,(now-f.t)/(f.imp>=2?2600:1600));if(a>=1){fx.splice(i,1);continue}
     const x=sx(f.x),y=sy(f.y),col=pal(catDom(f.c));
+    if(f.omen){const b=Math.max(0,(now-f.t)/2600);ctx.globalAlpha=Math.max(0,1-b);ctx.strokeStyle=col;for(let k=0;k<3;k++){ctx.lineWidth=2.4-k*.6;ctx.beginPath();ctx.arc(x,y,6+b*(60+k*28),0,7);ctx.stroke()}ctx.globalAlpha=1;if(b>=1)fx.splice(i,1);continue}
     ctx.globalAlpha=1-a;ctx.strokeStyle=col;ctx.lineWidth=2;
     ctx.beginPath();ctx.arc(x,y,4+a*(f.imp>=2?36:22),0,7);ctx.stroke();
     if(f.imp>=2){ctx.beginPath();ctx.arc(x,y,4+a*18,0,7);ctx.stroke()}
     if(f.imp>=1){const k=1-Math.pow(1-Math.min(1,a*3),3);drawToken(ctx,catIcon(f.c),x,y-17-k*8,f.imp>=2?28:22,col,{bg:1,ring:col})}
     ctx.globalAlpha=1;
   }
-  if(cw>700){drawCompass(cw-(sideOpen?470:72),ch-(sideOpen?200:186),17);drawScale(cw-(sideOpen?636:236),ch-(sideOpen?176:166));drawNeatline()}
+  drawThread(sx,sy,T);
+  drawOverlays(now,sx,sy,T);
+  drawFrameMarks();
+}
+
+/* ---------- the atlas turned back: borders and names as they stood ---------- */
+function drawFrameMarks(){if(cw<=1000)return;const right=sideOpen?420:0,x=cw-right-74,y=ch-188;drawCompass(x,y,17);drawScale(x-230,y+40);drawNeatline()}
+function drawPast(sx,sy,fits,inView){
+  drawFrameMarks();
+  if(opts.labels===0)return;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const ids=Object.keys(scrub.cells).map(Number).filter(id=>scrub.cells[id]>=24).sort((a,b)=>scrub.cells[b]-scrub.cells[a]);
+  for(const id of ids){const r=S.realms[id];if(!r)continue;const c=scrub.cells[id],x=sx(scrub.sx[id]/c),y=sy(scrub.sy[id]/c);
+    const fs=clamp(Math.sqrt(c)*.6*Math.sqrt(view.z),10,26);ctx.font=`italic 600 ${fs}px 'Cormorant Garamond', Georgia, serif`;
+    const label=(scrub.names[id]||r.name).toUpperCase(),sp=fs*.28,w=ctx.measureText(label).width+sp*label.length;
+    if(!fits(x-w/2-8,y-fs/2-4,w+16,fs+8))continue;
+    ctx.letterSpacing=sp+'px';ctx.lineWidth=3.5;ctx.strokeStyle='rgba(234,214,176,.55)';ctx.strokeText(label,x,y);ctx.fillStyle='rgba(58,36,20,.88)';ctx.fillText(label,x,y);ctx.letterSpacing='0px'}
+  // the omens Fate had laid by then
+  for(const p of S.fate.played){if(p.y>scrub.y||p.x==null)continue;const x=sx(p.x),y=sy(p.yy);if(!inView(x,y))continue;ctx.fillStyle='rgba(176,69,58,.9)';star4(ctx,x,y,4)}
+}
+/* ---------- the red thread through one life ---------- */
+function drawThread(sx,sy,T){
+  const th=S.thread;if(!th)return;
+  const pts=[...th.pts.map(p=>[p[0],p[1],p[2]]),...th.knots.map(k=>[k[0],k[1],k[2],1])].sort((a,b)=>a[2]-b[2]).slice(-48);
+  if(!pts.length)return;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  const P=pts.map(p=>[sx(p[0]),sy(p[1])]);
+  for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],k=i/P.length;
+    const mx=(a[0]+b[0])/2+(b[1]-a[1])*.18,my=(a[1]+b[1])/2-(b[0]-a[0])*.18;
+    ctx.strokeStyle=`rgba(192,83,63,${(.25+k*.7).toFixed(2)})`;ctx.lineWidth=1.2+k*1.3;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(mx,my,b[0],b[1]);ctx.stroke()}
+  for(let i=0;i<pts.length;i++)if(pts[i][3]){const p=P[i];ctx.fillStyle='#c0533f';ctx.beginPath();ctx.arc(p[0],p[1],3,0,7);ctx.fill();ctx.fillStyle='#f3e6cf';ctx.beginPath();ctx.arc(p[0],p[1],1.2,0,7);ctx.fill()}
+  if(!th.ended){const l=P[P.length-1],k=(Math.sin(T*3)+1)/2;ctx.strokeStyle='rgba(192,83,63,.9)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(l[0],l[1],9+k*4,0,7);ctx.stroke()}
+  ctx.restore();
+}
+/* ---------- Fate's aim while an omen is in hand ---------- */
+function drawOverlays(now,sx,sy,T){
+  if(!casting||!casting.hover||!casting.hover.ok)return;const h=casting.hover;if(h.x==null)return;
+  const x=sx(h.x),y=sy(h.y),k=(Math.sin(T*4)+1)/2;
+  ctx.save();ctx.strokeStyle='#c0533f';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);ctx.lineDashOffset=-T*20;
+  ctx.beginPath();ctx.arc(x,y,16+k*5,0,7);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle='#c0533f';for(let a=0;a<4;a++){const ang=a*Math.PI/2+T*.6;star4(ctx,x+Math.cos(ang)*(26+k*5),y+Math.sin(ang)*(26+k*5),3.4)}
+  ctx.restore();
 }
 
 /* ---------- minimap ---------- */

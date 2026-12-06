@@ -19,7 +19,7 @@ function log(imp,cat,text,refs,x,y,extra){
   if(x!=null){e.x=x;e.yy=y}
   S.log.push(e);if(S.log.length>1400)S.log.splice(0,S.log.length-1400);
   if(imp>=2){S.legends.push(e);if(S.legends.length>500)S.legends.splice(0,S.legends.length-500)}
-  fresh.push(e);
+  fresh.push(e);threadNote(e);
   if(x!=null&&!X.silent)fx.push(Object.assign({x,y,t:performance.now(),c:cat,imp},extra||{}));
 }
 const Q=.25; // a season's share of a yearly chance
@@ -120,6 +120,7 @@ function stepSeason(){
   if(S.season===2)harvest();
   if(S.season===3)yearEnd();
   agg();beastStep();heroStep();events();
+  threadStep();if(S.season===3)fateYear();
   if(S.season===3&&S.year%5===0){recordHist();buildNetworks()}
   dirtyPol=true;
 }
@@ -698,10 +699,11 @@ function bandsStep(){
 }
 
 /* ---------- monsters, heroes, great people ---------- */
-function spawnBeast(){
+function spawnBeast(o={}){
   const roll=rand();let kind,cell=-1,name,ruin=null;
   const wild=c=>!tooClose(c%W,(c/W)|0,9);
-  if(roll<.2&&S.ruins.length){kind='lich';ruin=pick(S.ruins);cell=ruin.y*W+ruin.x}
+  if(o.kind){kind=o.kind;cell=o.cell}
+  else if(roll<.2&&S.ruins.length){kind='lich';ruin=pick(S.ruins);cell=ruin.y*W+ruin.x}
   else if(roll<.34){kind='serpent';for(let t=0;t<400;t++){const i=(rand()*N)|0;if(!isLand(G.biome[i])&&G.seaDist[i]>=2&&G.seaDist[i]<=6){cell=i;break}}}
   else{kind=roll<.76?'dragon':'giant';const want=kind==='dragon'?[B.MOUNTAIN,B.PEAK]:[B.HILLS,B.MOUNTAIN];
     for(let t=0;t<300;t++){const i=(rand()*N)|0;if(want.includes(G.biome[i])&&wild(i)){cell=i;break}}}
@@ -719,7 +721,7 @@ function spawnBeast(){
 function beastStep(){
   const alive=S.beasts.filter(b=>b.alive);
   const wild=X.free.length/G.land;
-  if(alive.length<3&&S.year>30&&chance(.012*Q*(.4+wild*2)))spawnBeast();
+  if(alive.length<3*(S.cfg&&S.cfg.monsters||1)&&S.year>30&&chance(.012*Q*(.4+wild*2)*(S.cfg&&S.cfg.monsters||1)))spawnBeast();
   for(const b of alive){
     if(S.year-b.born>b.life){b.alive=false;log(1,b.kind,b.kind==='lich'?`The unlife of ${bn(b)} guttered out at last.`:`${bn(b)} was never seen again. Some say it sleeps still.`,['b'+b.id]);continue}
     if(chance(.2*Q)){
@@ -760,7 +762,7 @@ function greatStep(){
   if(alive.length<12){for(const r of S.realms){if(!r.alive)continue;const ss=setsOf(r.id);if(ss.length<2)continue;
     if(!chance(.0035*(1+techOf(r)*.25)*Math.min(3,ss.length/4)*(r.golden>S.year?2:1)*(ss.some(s=>s.b.university)?1.6:1)))continue;
     const kinds=['scholar','artist','general','explorer','mage'];
-    const k=wpick(kinds,k=>k==='general'?(X.atWar.has(r.id)?3:.6):k==='mage'?(r.k.arcane>=3?1.4:.3):k==='explorer'?(ss.some(s=>s.port)?1:0):1.2);
+    const k=wpick(kinds,k=>k==='general'?(X.atWar.has(r.id)?3:.6):k==='mage'?(r.k.arcane>=3?1.4:.3)*(S.cfg&&S.cfg.magic||1):k==='explorer'?(ss.some(s=>s.port)?1:0):1.2);
     const s=wpick(ss,s=>s.pop),f=chance(.45);
     const p={id:S.nid++,kind:k,name:given(r.race,f),f,realm:r.id,home:s.name,born:S.year-ri(18,30),alive:true,works:[],deeds:0,race:r.race};
     S.greats.push(p);if(S.greats.length>100)S.greats.splice(0,S.greats.findIndex(q=>!q.alive)+1||1);
@@ -831,7 +833,7 @@ function spawnPeoples(){
     if(S.owner[i]>=0||tooClose(x,y,8)||X.scar[i]<1)continue;
     let ok=true;for(let dy=-4;dy<=4&&ok;dy++)for(let dx=-4;dx<=4;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=W||yy>=H)continue;if(S.owner[yy*W+xx]>=0){ok=false;break}}
     if(!ok)continue;
-    const race=RK.reduce((a,b)=>RACES[b].habit[G.biome[i]]+rand()*.3>RACES[a].habit[G.biome[i]]+rand()*.3?b:a);
+    const race=((S.cfg&&S.cfg.races)||RK).reduce((a,b)=>RACES[b].habit[G.biome[i]]+rand()*.3>RACES[a].habit[G.biome[i]]+rand()*.3?b:a);
     const where=near(x,y);const r=makeRealm(race);const s=addSettlement(r,i,ri(250,600));r.cap=s.id;
     log(1,'people',`A people of ${RACES[race].pl} raised their first hearths ${where} and named themselves ${rn(r)}.`,['r'+r.id,'s'+s.id],x,y);
     return;
@@ -859,23 +861,25 @@ function recordHist(){
 }
 
 /* ---------- world creation & persistence ---------- */
-function newWorld(seed){
-  G=genTerrain(seed);labelMasses(G);
+function newWorld(seed,cfg={}){
+  G=genTerrain(seed,cfg.land);labelMasses(G);
   S={v:3,seed,rng:(seed^0x5bd1e995)>>>0,tick:0,year:0,season:0,name:'',owner:new Int16Array(N).fill(-1),farm:new Uint8Array(N),realms:[],sets:[],ruins:[],beasts:[],heroes:[],greats:[],faiths:[],
     wars:[],armies:[],plagues:[],bands:[],allies:{},truce:{},rel:{},log:[],legends:[],hist:[],eras:[],scars:[],winter:0,nid:1,wn:{},raceFaith:{},tradeSeen:{},firsts:{},rec:{},saved:Date.now()};
-  S.name=worldName();X.names=new Set();X.routes=[];X.roads=[];
+  S.cfg=cfg;S.name=cfg.name||worldName();X.names=new Set();X.routes=[];X.roads=[];
   for(const r of RK)S.raceFaith[r]=newFaith(null).id;
   newEra('The Age of '+pick(['Dawn','First Fires','Wandering','Awakening']));
   agg();computeBorders();scarMul();
   let made=0;
-  for(let k=0;k<9;k++){
-    const race=RK[k%5];let best=-1,bs=0;
+  const races=cfg.races&&cfg.races.length?cfg.races:RK,np=cfg.peoples||9;
+  for(let k=0;k<np;k++){
+    const race=races[k%races.length];let best=-1,bs=0;
     for(let t=0;t<500;t++){const i=(rand()*N)|0;if(!isLand(G.biome[i]))continue;const x=i%W,y=(i/W)|0;if(tooClose(x,y,16))continue;
       const sc=RACES[race].habit[G.biome[i]]*G.fert[i]+rand()*.2;if(sc>bs){bs=sc;best=i}}
     if(best<0)continue;const r=makeRealm(race);const s=addSettlement(r,best,ri(300,700));r.cap=s.id;made++;
   }
   log(2,'people',`The world of ${S.name} was young. ${made} peoples lit their first fires: ${S.realms.map(rn).join(', ')}.`,S.realms.map(r=>'r'+r.id));
   agg();computeBorders();recordHist();buildNetworks();farmDirty=true;
+  initFate();dealHand(3);snapAtlas();
 }
 function labelMasses(g){
   g.mass=new Int16Array(N).fill(-1);let id=0;
@@ -886,10 +890,15 @@ function labelMasses(g){
 function serialize(){return JSON.stringify(Object.assign({},S,{owner:Array.from(S.owner),farm:Array.from(S.farm)}))}
 function restore(text){
   const o=JSON.parse(text);if(!o||o.v!==3||!Array.isArray(o.owner))return false;
-  o.owner=Int16Array.from(o.owner);o.farm=Uint8Array.from(o.farm||[]);if(o.farm.length!==N)o.farm=new Uint8Array(N);S=o;G=genTerrain(S.seed);labelMasses(G);
+  o.owner=Int16Array.from(o.owner);o.farm=Uint8Array.from(o.farm||[]);if(o.farm.length!==N)o.farm=new Uint8Array(N);S=o;G=genTerrain(S.seed,S.cfg&&S.cfg.land);labelMasses(G);const fresh0=!S.fate;initFate();if(fresh0)dealHand(3);if(!S.atlas.length)snapAtlas();
   X.names=new Set([...S.sets.map(s=>s.name),...S.ruins.map(r=>r.name)]);
   for(const r of S.realms){const c=realmColor(r.id);r.color=c.css;r.rgb=c.rgb;if(!r.motto)r.motto=makeMotto(r.race)}
   agg();computeBorders();scarMul();X.silent=true;buildNetworks();X.silent=false;farmDirty=true;return true;
 }
-function save(){try{S.saved=Date.now();localStorage.setItem(SAVE_KEY,serialize())}catch(e){}}
+function save(){S.saved=Date.now();
+  // if the shelf is full, the oldest pages of the atlas are thinned first; the living world is never dropped
+  for(let tries=0;tries<4;tries++){try{localStorage.setItem(SAVE_KEY,serialize());return true}catch(e){
+    if(S.atlas&&S.atlas.length>8)S.atlas=S.atlas.filter((a,i,arr)=>i%2===0||i>arr.length-6);
+    else if(S.log&&S.log.length>400)S.log=S.log.slice(-400);else return false}}
+  return false}
 function loadSaved(){try{const t=localStorage.getItem(SAVE_KEY);return t?restore(t):false}catch(e){return false}}

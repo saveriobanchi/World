@@ -22,6 +22,7 @@ function frame(now){
     if(uiDirty&&now-lastUi>600){lastUi=now;uiDirty=false;renderCurrent();if(mode!=='terrain')renderLegend()}
     if(miniDirty&&now-lastMini>250){lastMini=now;drawMini()}
   }
+  tableTick();
   stepCamera(dt);draw(now,dt);Sound.tick();
   requestAnimationFrame(frame);
 }
@@ -33,12 +34,12 @@ function showBanner(years,events){
 function afterLoad(){
   sel=null;navStack.length=0;fx.length=0;fresh=[];dirtyPol=true;dirtyNet=true;farmDirty=true;chartDirty=true;view.z=1;cam=null;clampView();
   clouds=makeClouds(S.seed);
-  renderHeader();rebuildLog();setTab(tab);renderLegend();
+  renderHeader();rebuildLog();setTab(tab);renderLegend();renderHand(true);renderThread(true);
   $('#loading').hidden=true;
 }
-function genesis(seed){
+function genesis(seed,cfg){
   $('#loadingSub').textContent='raising mountains';$('#loading').hidden=false;$('#banner').hidden=true;
-  setTimeout(()=>{newWorld(seed);afterLoad();save()},60);
+  setTimeout(()=>{newWorld(seed,cfg||{});afterLoad();save()},60);
 }
 $('#loadCard').src=ART.card;
 function start(data){
@@ -61,5 +62,5 @@ new ResizeObserver(()=>{resize();chartDirty=true;uiDirty=true;miniDirty=true}).o
 window.addEventListener('pagehide',()=>{if(S)save()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)save()});
 window.claude?.hot?.snapshot?.(()=>({save:S?serialize():null}));
-window.__atlas={get S(){return S},get X(){return X},stepSeason,flyTo,select};
+window.__atlas={get S(){return S},get X(){return X},stepSeason,flyTo,select,genesis};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});

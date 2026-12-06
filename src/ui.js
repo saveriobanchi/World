@@ -46,17 +46,17 @@ function flushLog(){
   }
   while(logEl.children.length>380)logEl.lastChild.remove();
   const great=fresh.filter(e=>e.i>=2);
-  if(great.length&&playing){for(const e of great.slice(-2))toast(e);const g=great[great.length-1];Sound.cue(g.c);
+  if(great.length&&playing){for(const e of great.slice(-1))toast(e);const g=great[great.length-1];Sound.cue(g.c);
     if(opts.follow){const e=[...great].reverse().find(e=>e.x!=null);if(e)flyTo(e.x,e.yy,Math.max(2.2,Math.min(view.z,3.4)))}}
   else if(fresh.length){const c=fresh.find(e=>e.i>=1&&(e.c==='war'||e.c==='battle'));if(c)Sound.cue(c.c)}
   fresh=[];
 }
 function toast(e){
-  if(e.i===3)return;
+  if(e.i===3||$('#toasts .omen-herald:not(.out)'))return; // an omen in the hand outranks the news
   const el=document.createElement('div');el.className='herald';el.style.setProperty('--d',pal(catDom(e.c)));
   el.innerHTML=`<span class="ic">${emb(catDom(e.c))}</span><div><span class="yy">${DOMAIN[catDom(e.c)].n} · ${SEASONS[e.s??0]}, anno ${e.y}</span>${e.t}</div>`;
   el.addEventListener('click',ev=>{if(ev.target.closest('[data-ref]'))return;if(e.x!=null)flyTo(e.x,e.yy,3);if(e.r[0])selectRef(e.r[0])});
-  const box=$('#toasts');box.prepend(el);while(box.children.length>2)box.lastChild.remove();
+  const box=$('#toasts');box.prepend(el);while(box.children.length>1)box.lastChild.remove();
   setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},7000);
 }
 
@@ -76,8 +76,8 @@ function renderHeader(){
   const alive=S.realms.filter(r=>r.alive),indep=alive.filter(r=>r.overlord==null).length;let pop=0;for(const s of S.sets)pop+=s.pop;
   const wars=new Set(S.wars.map(w=>w.name)).size,soldiers=S.armies.reduce((a,b)=>a+b.size,0);
   const K=(d,h)=>`<span style="--d:${pal(d)}">${sigil(d)}${h}</span>`;
-  $('#kpis').innerHTML=K('people',`<b>${fmt(pop)}</b> souls`)+K('politics',`<b>${indep}</b> realms${alive.length>indep?`, ${alive.length-indep} vassals`:''}`)+K('nature',`<b>${S.sets.length}</b> settlements`)+
-    K('war',`<b>${wars}</b> war${wars===1?'':'s'}${soldiers?`, ${fmt(soldiers)} under arms`:''}`)+K('economy',`<b>${(X.routes||[]).length}</b> trade roads`)+
+  $('#kpis').innerHTML=K('people',`<b>${fmt(pop)}</b> souls`)+K('politics',`<b>${indep}</b> realms`)+
+    K('war',wars?`<b>${wars}</b> war${wars===1?'':'s'}`:'at peace')+
     (S.plagues.length?K('death',`<b>${S.plagues.length}</b> plague${S.plagues.length>1?'s':''}`):'')+(S.winter>S.year?K('knowledge','the long winter'):'');
   document.title=`${S.name} · ${SEASONS[S.season]}, Anno ${S.year}`;
 }
@@ -302,7 +302,7 @@ function sizeChart(){const r=chartCv.getBoundingClientRect();chartW=r.width;char
 const CH_PAD={l:8,r:8,t:8,b:6};
 function drawChart(){
   chartDirty=false;const c=cctx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,chartW,chartH);
-  const hs=S.hist;if(hs.length<2||chartH<16)return;
+  const hs=S.hist;if(hs.length<2||chartH<16||chartW<40)return;
   const y0=hs[0].y,y1=hs[hs.length-1].y,pw=chartW-CH_PAD.l-CH_PAD.r,ph=chartH-CH_PAD.t-CH_PAD.b;
   let mx=1;for(const h of hs){let t=0;for(const k in h.p)t+=h.p[k];if(t>mx)mx=t}
   const X_=y=>CH_PAD.l+(y-y0)/Math.max(1,y1-y0)*pw,Y_=v=>CH_PAD.t+ph-v/mx*ph;
@@ -317,6 +317,9 @@ function drawChart(){
   c.strokeStyle='#e9cd8f';c.lineWidth=1.2;c.beginPath();for(let i=0;i<hs.length;i++){const x=X_(hs[i].y),y=Y_(cum[i]);i?c.lineTo(x,y):c.moveTo(x,y)}c.stroke();
   for(const e of S.eras){if(e.start<=y0||e.start>y1)continue;const x=X_(e.start);c.strokeStyle='rgba(233,205,143,.3)';c.beginPath();c.moveTo(x+.5,CH_PAD.t);c.lineTo(x+.5,CH_PAD.t+ph);c.stroke();
     const s=3.5,cy=CH_PAD.t;c.fillStyle='#e9cd8f';c.beginPath();c.moveTo(x,cy-s);c.quadraticCurveTo(x+.6,cy-.6,x+s,cy);c.quadraticCurveTo(x+.6,cy+.6,x,cy+s);c.quadraticCurveTo(x-.6,cy+.6,x-s,cy);c.quadraticCurveTo(x-.6,cy-.6,x,cy-s);c.fill()}
+  // omens laid by Fate, and the year the atlas is turned back to
+  for(const p of(S.fate&&S.fate.played)||[]){if(p.y<y0)continue;const x=X_(p.y);c.fillStyle='#c0533f';c.beginPath();c.arc(x,CH_PAD.t+ph-1,2.4,0,7);c.fill()}
+  if(scrub){const x=X_(scrub.y);c.fillStyle='rgba(12,11,10,.55)';c.fillRect(x,0,chartW-x,chartH);c.strokeStyle='#c0533f';c.lineWidth=1.5;c.beginPath();c.moveTo(x+.5,0);c.lineTo(x+.5,chartH);c.stroke()}
 }
 chartCv.addEventListener('mousemove',e=>{
   const hs=S&&S.hist;const tip=$('#chartTip');if(!hs||hs.length<2){tip.hidden=true;return}
@@ -339,7 +342,7 @@ function select(s,push=true){
   sel=s;dirtyPol=true;if(!sideOpen)toggleSide(true);
   for(const p of['chronicle','realms','figures','ages','almanac'])$('#view-'+p).hidden=true;
   $('#view-detail').hidden=false;
-  renderDetail();$('#detail').scrollTop=0;if(mode==='diplomacy')renderLegend();
+  renderDetail();syncThreadBtn();$('#detail').scrollTop=0;if(mode==='diplomacy')renderLegend();
 }
 function closeDetail(){if(navStack.length){sel=navStack.pop();dirtyPol=true;renderDetail();return}sel=null;dirtyPol=true;$('#view-detail').hidden=true;$('#view-'+tab).hidden=false;renderCurrent()}
 function selectRef(ref){if(!ref)return;const t=ref[0],id=+ref.slice(1);if('rsbgwa'.includes(t))select({t,id})}
@@ -371,17 +374,10 @@ document.addEventListener('click',e=>{if(!pop.hidden&&!e.target.closest('#settin
 $('#optClouds').addEventListener('change',e=>{opts.clouds=e.target.checked});
 $('#optFarms').addEventListener('change',e=>{opts.farms=e.target.checked;bgKey=''});
 for(const b of $$('#optLabels button'))b.addEventListener('click',()=>{opts.labels=+b.dataset.v;for(const o of $$('#optLabels button'))o.setAttribute('aria-pressed',String(o===b))});
-let newArm=0;
-$('#newBtn').addEventListener('click',()=>{
-  const b=$('#newBtn'),lbl=b.querySelector('span');
-  if(Date.now()-newArm>4000){newArm=Date.now();lbl.textContent=`Unmake ${S.name}? Press again`;b.classList.add('armed');setTimeout(()=>{if(Date.now()-newArm>=3900){lbl.textContent='Begin a new world';b.classList.remove('armed')}},4000);return}
-  newArm=0;lbl.textContent='Begin a new world';b.classList.remove('armed');pop.hidden=true;genesis((Math.random()*2**31)|0);
-});
+$('#newBtn').addEventListener('click',openGenesis);
 $('#zin').addEventListener('click',()=>zoomAt(1.4,cw/2,ch/2));
 $('#zout').addEventListener('click',()=>zoomAt(1/1.4,cw/2,ch/2));
 $('#zreset').addEventListener('click',()=>flyTo(W/2,H/2,1));
-(function(){const m=$('#minimap');let down=false;const go=e=>{const r=m.getBoundingClientRect();flyTo((e.clientX-r.left)/r.width*W-.5,(e.clientY-r.top)/r.height*H-.5,Math.max(view.z,1.8));if(down&&cam){view.z=cam.z;view.ox=cam.ox;view.oy=cam.oy;clampView();cam=null}};
-  m.addEventListener('pointerdown',e=>{down=true;m.setPointerCapture(e.pointerId);go(e)});m.addEventListener('pointermove',e=>{if(down)go(e)});m.addEventListener('pointerup',()=>{down=false})})();
 
 /* ---------- the index ---------- */
 let palSel=0,palItems=[];
@@ -413,7 +409,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.rrow,.fig[data-ref]')){e.preventDefault();selectRef(e.target.dataset.ref);return}
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='/'||(e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))){e.preventDefault();openPalette()}
-  else if(e.key==='Escape'){if(!$('#palette').hidden)closePalette();else if(!$('#banner').hidden){$('#banner').hidden=true;$('#scrim').hidden=true}else if(sel)closeDetail()}
+  else if(e.key==='Escape'){if(casting)endCast();else if(!$('#genesis').hidden)closeGenesis();else if(!$('#palette').hidden)closePalette();else if(!$('#banner').hidden){$('#banner').hidden=true;$('#scrim').hidden=true}else if(sel)closeDetail();else if(scrub)clearScrub()}
   else if(e.key>='1'&&e.key<='5'&&!e.metaKey&&!e.ctrlKey)setSpeed([.5,1,2,4,8][+e.key-1]);
   else if(e.key.toLowerCase()==='f'&&!e.metaKey&&!e.ctrlKey)setFollow(!opts.follow);
   else if(e.key.toLowerCase()==='b'&&!e.metaKey&&!e.ctrlKey)toggleSide();
@@ -456,10 +452,12 @@ cv.addEventListener('pointermove',e=>{
   if(pinch&&ptrs.size===2){const[a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);zoomAt(pinch.z*d/pinch.d/view.z,(a.x+b.x)/2,(a.y+b.y)/2);return}
   if(drag){const dx=e.offsetX-drag.x,dy=e.offsetY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4){drag.moved=true;cv.classList.add('dragging')}
     if(drag.moved){view.ox=drag.ox+dx;view.oy=drag.oy+dy;clampView();$('#tip').hidden=true;return}}
+  if(casting){castHover(cellAt(e.offsetX,e.offsetY),e.offsetX,e.offsetY);return}
   if(e.pointerType==='mouse')showTip(e.offsetX,e.offsetY);
 });
 function endPtr(e){
   const wasDrag=drag;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;
+  if(wasDrag&&!wasDrag.moved&&e.type==='pointerup'&&S&&casting){layOmen(cellAt(e.offsetX,e.offsetY));drag=null;cv.classList.remove('dragging');return}
   if(wasDrag&&!wasDrag.moved&&e.type==='pointerup'&&S){const th=thingAt(cellAt(e.offsetX,e.offsetY));if(th){navStack.length=0;select({t:th.t,id:th.id},false)}else if(sel){navStack.length=0;closeDetail()}if(e.pointerType!=='mouse')showTip(e.offsetX,e.offsetY)}
   drag=null;cv.classList.remove('dragging');
 }
