@@ -356,11 +356,21 @@ function drawThread(sx,sy,T){
 }
 /* ---------- Fate's aim while an omen is in hand ---------- */
 function drawOverlays(now,sx,sy,T){
-  if(!casting||!casting.hover||!casting.hover.ok)return;const h=casting.hover;if(h.x==null)return;
-  const x=sx(h.x),y=sy(h.y),k=(Math.sin(T*4)+1)/2;
-  ctx.save();ctx.strokeStyle='#c0533f';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);ctx.lineDashOffset=-T*20;
-  ctx.beginPath();ctx.arc(x,y,16+k*5,0,7);ctx.stroke();ctx.setLineDash([]);
-  ctx.fillStyle='#c0533f';for(let a=0;a<4;a++){const ang=a*Math.PI/2+T*.6;star4(ctx,x+Math.cos(ang)*(26+k*5),y+Math.sin(ang)*(26+k*5),3.4)}
+  if(!casting)return;const v=casting.valid||{},k=(Math.sin(T*4)+1)/2;
+  ctx.save();
+  // the table darkens; what can take the omen is picked out in red
+  if(v.sets||v.realms){ctx.fillStyle='rgba(10,8,6,.30)';ctx.fillRect(0,0,cw,ch)}
+  const inV=(x,y)=>x>-20&&y>-20&&x<cw+20&&y<ch+20;
+  if(v.sets){ctx.strokeStyle='rgba(214,96,78,.85)';ctx.lineWidth=1.2;
+    for(const id of v.sets){const t=X.byId.get(id);if(!t)continue;const x=sx(t.x),y=sy(t.y);if(!inV(x,y))continue;const r=3.5+Math.min(5,Math.sqrt(t.pop)/40);
+      ctx.beginPath();ctx.arc(x,y,r+k*1.5,0,7);ctx.stroke()}}
+  if(v.realms){ctx.fillStyle='#d6604e';
+    for(const id of v.realms){const r=S.realms[id],c=r&&X.byId.get(r.cap);if(!c)continue;const x=sx(c.x),y=sy(c.y);if(!inV(x,y))continue;star4(ctx,x,y-14,4.5+k)}}
+  const h=casting.hover;
+  if(h&&h.ok&&h.x!=null){const x=sx(h.x),y=sy(h.y);
+    ctx.strokeStyle='#e0705c';ctx.lineWidth=1.6;ctx.setLineDash([4,4]);ctx.lineDashOffset=-T*20;
+    ctx.beginPath();ctx.arc(x,y,16+k*5,0,7);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle='#e0705c';for(let a=0;a<4;a++){const ang=a*Math.PI/2+T*.6;star4(ctx,x+Math.cos(ang)*(26+k*5),y+Math.sin(ang)*(26+k*5),3.4)}}
   ctx.restore();
 }
 

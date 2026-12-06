@@ -16,7 +16,9 @@ You can simply watch. You can also take a seat at the table as **Fate**: hold a 
   - how generous Fate's hand will be, from every six years to "only watch".
 
   The same seed and choices always grow the same world.
-- **The hand of omens.** Every few years an omen comes to your hand, up to five at a time. Each is an engraved tarot card that says, in Fate's voice, what it does. Choose a card, then lay it on the map: on a town, a realm, open land, the deep, or the whole world. The world does the rest. Omens only set things in motion; the simulation decides how they play out. A Wedding may bring a personal union a generation later, or nothing at all.
+- **First seat.** The first time you open the atlas, three cards explain the table: *Watch*, *Lay omens*, *Follow & foresee*. They can be reopened from settings under *How to play*.
+- **Sealed omens.** Every few years a sealed card comes to your hand, up to five cards at a time. Break the seal and two omens are dealt face up. You keep one and the other returns to the deck. You can also leave the seal unbroken and decide later.
+- **The hand of omens.** The hand rests low at the bottom edge of the table, out of the chart's way, and rises when you reach for it. Pointing at a card reads it aloud in the margin: its name, what it does and where it can be laid. Each omen is an engraved tarot card that says, in Fate's voice, what it does. Choose a card, then lay it on the map: on a town, a realm, open land, the deep, or the whole world. While you hold a card over the chart, the table darkens and every place that can take it is marked in red: a ring round each town, a star over each capital. If a place can't take the card, the slip says why ("Velmar: it has no harbour to sail from." for the Voyage). The world does the rest. Omens only set things in motion; the simulation decides how they play out. A Wedding may bring a personal union a generation later, or nothing at all.
 
   | | Omen | Lay it on | What follows |
   |---|---|---|---|
@@ -42,7 +44,9 @@ You can simply watch. You can also take a seat at the table as **Fate**: hold a 
   | XIX | The Oath | a realm | a great captain swears to lead its armies |
 
   The historian records every omen in the chronicle ("Fate laid the Tower upon Velmar."), and played omens stay marked on the map and on the atlas of years.
-- **The red thread.** Open any realm, city, beast or great figure and press the thread button to follow them. A red thread is then drawn across the map: through their travels, with a knot at every deed, wherever they go. A card above the atlas keeps their latest chapters. When the life ends, the thread ends with it.
+- **Prophecies.** From time to time Fate speaks a prophecy with a deadline. Its line sits above your hand: *Before anno 412, the Kragul Warband shall hold 12 towns.* Prophecies are drawn from the living world: a troubled realm shall be broken, a growing one shall hold more towns, a challenger shall become the greatest realm in the known world, the world shall know ten years without war, a faith shall be kept across a larger share of the known world, a named beast shall be slain, a city shall grow greater than any before it, a realm shall enter a new age. Left alone, history keeps about a third of them. The omens that may serve each prophecy are named, and laying them at the right moment tips the rest. A kept prophecy earns a sealed gift of three omens. One that runs out of time is simply recorded as having come to nothing.
+- **The book of Fate.** A *Fate* tab in the codex holds the current prophecy and its progress, which omens in your hand may serve it (click one to lay it), your hand, every omen you have laid, and the prophecies kept and broken. Under each omen laid it shows its echoes: the great deeds that followed in the same places and lives.
+- **The red thread.** Open any realm, city, beast or great figure and press *Follow* to follow them. A red thread is then drawn across the map: through their travels, with a knot at every deed, wherever they go. A card above the atlas keeps their latest chapters. When the life ends, the thread ends with it.
 - **The atlas of years.** Every decade the borders are copied into the atlas. Drag across the year rule at the bottom to turn the chart back, to the borders of anno 340 under the realms' old names, washed in sepia. *Return to the present* brings you back.
 
 ## The world
@@ -65,23 +69,25 @@ Each world grows from a random seed: continents with ridged mountain chains, riv
 
 ## The interface
 
-The painted chart fills the screen. A few quiet cards rest on it, each edged like a tarot card: a thin outer line, a finer inner line and a single star.
+The painted chart fills the screen. Almost nothing is boxed: the lenses, the legend, the prophecy and the atlas of years are set as type in the chart's dark margins. Cards are kept for things that are truly cards (omens, the folio, the cast) and are edged like tarot cards: a thin outer line, a finer inner line and a single star.
 
 - **The title** of the world is set directly on the map in widely spaced capitals, with the current age in italic beneath a gilt hairline.
 - **The clock** is a slim capsule. A moon waxes and wanes through the four seasons while a point of light travels its orbit. Beside it: *Anno 412 · autumn · CDXII*, the pause button, and the pace (½, 1, 2, 4, 8 seasons a second).
-- **Lenses** are set as a typographic list of small capitals at the left: realms, peoples, faiths, wars, friends and foes, trade, learning, souls and the land. The active lens is marked with a gold star, and its legend card has swatches cut like banners.
-- **Fate's hand** fans out at the bottom left, next to the time until the next omen. **The atlas of years** runs along the bottom.
-- **The codex** (right) holds five sections:
+- **Lenses** are set as a typographic list of small capitals in the left margin: realms, peoples, faiths, wars, friends and foes, trade, learning, souls and the land. The active lens is marked with a gold star. Its legend follows beneath a hairline, with swatches cut like banners.
+- **Zoom** rests as three small rings at the chart's right edge, beside the codex.
+- **Fate's hand** peeks from the bottom left edge, beneath the prophecy and the time until the next omen. **The atlas of years** is a slim rule along the foot of the chart.
+- **The codex** (right) holds six sections:
   - *Chronicle:* a hairline timeline with a star at the turning of each year and a symbol for each deed, filtered by importance and by domain sigil.
   - *Realms:* each with its banner, vassals nested beneath their overlords.
-  - *Figures*, *Ages* and the *Almanac*.
+  - *Figures*, the book of *Fate*, *Ages* and the *Almanac*.
+- **Hover** anything on the chart for a slip with its name and kind, and the hint to click it open.
 - **Character sheets** open for every realm, city, army, war, beast and person:
   - **Heading:** a hanging banner, the name in spaced capitals, the house line and the realm's tagline (*Unity. Valour. Mercy.*), and notched status tags.
   - **The ruler's saying** as a quote.
   - **Attribute bars** measured against the leading realm of the world: population, territory, treasury, military, stability and learning.
   - **The rest:** the crown and its heirs, peoples, faith, knowledge, works, friends and foes, holdings, the line of rulers, and the chronicle.
 - **Heralds** announce great events, and the **Index** (`/` or Ctrl/Cmd+K) finds anything by name.
-- **Keyboard:** `Space` pause, `1`–`5` pace, `F` follow, `B` codex, `Esc` puts back a card, closes a sheet or returns to the present.
+- **Keyboard:** `Space` pause, `1`–`5` pace, `F` follow, `B` codex, `Esc` puts back a card, closes a sheet or overlay, or returns to the present.
 
 The world is saved in your browser and catches up while you are away (two years per minute, up to 250 years).
 
@@ -97,11 +103,11 @@ The world is saved in your browser and catches up while you are away (two years 
 
 ## Building
 
-The source lives in `src/`: `art`, `icons`, `core`, `data`, `terrain`, `heraldry`, `sim`, `fate` (omens, the red thread and the atlas of years), `render`, `audio`, `ui`, `table` (the hand, casting, the thread card, genesis and the scrubber) and `main`, plus `style.css` and `shell.html`. `PRODUCT.md` and `DESIGN.md` describe what the atlas is for and how it should look. `./build.sh` inlines everything into `world.html` (the published page) and `index.html` (standalone). `src/icons.js` is generated by `tools/extract_icons.py` from the `@iconify-json/game-icons` npm package. `src/art.js` is generated by `tools/pack_art.py`, which packs the images in `assets/` (map stamps, heraldic charges, domain emblems, tarot arcana, compass rose and title card) as WebP and JPEG data URIs. `tools/slice_cards.py` cuts the generated tarot sheets into single cards.
+The source lives in `src/`: `art`, `icons`, `core`, `data`, `terrain`, `heraldry`, `sim`, `fate` (omens, sealed offers, prophecies, the red thread and the atlas of years), `render`, `audio`, `ui`, `table` (the hand and its reading, choosing and casting omens, prophecies, the book of Fate, the thread card, genesis, the first-seat introduction and the scrubber) and `main`, plus `style.css` and `shell.html`. `PRODUCT.md` and `DESIGN.md` describe what the atlas is for and how it should look. `./build.sh` inlines everything into `world.html` (the published page) and `index.html` (standalone). `src/icons.js` is generated by `tools/extract_icons.py` from the `@iconify-json/game-icons` npm package. `src/art.js` is generated by `tools/pack_art.py`, which packs the images in `assets/` (map stamps, heraldic charges, domain emblems, tarot arcana, plates, compass rose and title card) as WebP and JPEG data URIs. `tools/slice_cards.py` cuts the generated tarot sheets into single cards, and tones the plates to the arcana's ivory and gold.
 
 ## Credits
 
 - Emblems, symbols and heraldic charges: [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-- Engraved art in `assets/` (the twenty tarot arcana and their back, map stamps, heraldic charges, domain emblems, compass rose, title card): generated with [Higgsfield](https://higgsfield.ai), then sliced and cleaned for the atlas.
+- Engraved art in `assets/` (the twenty tarot arcana and their back, the plates of the introduction, map stamps, heraldic charges, domain emblems, compass rose, title card): generated with [Higgsfield](https://higgsfield.ai), then sliced and cleaned for the atlas.
 - Fonts: Cormorant Garamond and Jost from Google Fonts, SIL Open Font License.
 - Banners, ornaments, the moon clock, paper textures and the terrain itself are drawn or generated by the atlas.

@@ -34,8 +34,8 @@ function showBanner(years,events){
 function afterLoad(){
   sel=null;navStack.length=0;fx.length=0;fresh=[];dirtyPol=true;dirtyNet=true;farmDirty=true;chartDirty=true;view.z=1;cam=null;clampView();
   clouds=makeClouds(S.seed);
-  renderHeader();rebuildLog();setTab(tab);renderLegend();renderHand(true);renderThread(true);
-  $('#loading').hidden=true;
+  renderHeader();rebuildLog();setTab(tab);renderLegend();renderHand(true);renderThread(true);renderProphecy(true);
+  $('#loading').hidden=true;setTimeout(maybeIntro,400);
 }
 function genesis(seed,cfg){
   $('#loadingSub').textContent='raising mountains';$('#loading').hidden=false;$('#banner').hidden=true;

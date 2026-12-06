@@ -275,7 +275,7 @@ function renderDetail(){
   }
   $('#locateBtn').hidden=!locate;
 }
-const TAB_LBL={chronicle:'Chronicle',realms:'Realms',figures:'Figures',ages:'Ages',almanac:'Almanac'};
+const TAB_LBL={chronicle:'Chronicle',realms:'Realms',figures:'Figures',fate:'Fate',ages:'Ages',almanac:'Almanac'};
 
 /* ---------- legends ---------- */
 const LEGENDS={
@@ -291,9 +291,7 @@ const LEGENDS={
 };
 function renderLegend(){
   const L=LEGENDS[mode];if(!L||!S)return;const[t,p,keys,ramp,rl]=L();
-  const lg=$('#legend');lg.classList.toggle('collapsed',legendCollapsed);
-  lg.innerHTML=`<button type="button" class="lg-head" id="lgHead" aria-expanded="${!legendCollapsed}"><h3>${t}</h3>${ico('chevron-down')}</button><div class="lg-body"><p>${p}</p>${keys?`<div class="keylist">${keys.slice(0,6).map(([c,n,v])=>`<div class="key"><i style="background:${c}"></i><span>${n}</span>${v!==''&&v!=null?`<em>${v}</em>`:''}</div>`).join('')}</div>`:''}${ramp?`<div class="ramp" style="background:${ramp}"></div><div class="ramp-lbl"><span>${rl[0]}</span><span>${rl[1]}</span></div>`:''}</div>`;
-  $('#lgHead').onclick=()=>{legendCollapsed=!legendCollapsed;renderLegend()};
+  $('#legend').innerHTML=`<p>${p}</p>${keys?`<div class="keylist">${keys.slice(0,6).map(([c,n,v])=>`<div class="key"><i style="background:${c}"></i><span>${n}</span>${v!==''&&v!=null?`<em>${v}</em>`:''}</div>`).join('')}</div>`:''}${ramp?`<div class="ramp" style="background:${ramp}"></div><div class="ramp-lbl"><span>${rl[0]}</span><span>${rl[1]}</span></div>`:''}`;
 }
 
 /* ---------- chart ---------- */
@@ -335,18 +333,18 @@ chartCv.addEventListener('mouseleave',()=>{$('#chartTip').hidden=true});
 /* ---------- navigation ---------- */
 function setTab(t){tab=t;navStack.length=0;sel=null;dirtyPol=true;
   for(const b of $$('#nav button'))b.setAttribute('aria-selected',b.dataset.tab===t?'true':'false');
-  for(const p of['chronicle','realms','figures','ages','almanac','detail'])$('#view-'+p).hidden=p!==t;uiDirty=true;lastUi=0;renderCurrent()}
+  for(const p of['chronicle','realms','figures','fate','ages','almanac','detail'])$('#view-'+p).hidden=p!==t;uiDirty=true;lastUi=0;renderCurrent()}
 function select(s,push=true){
   if(!s){closeDetail();return}
   if(push&&sel&&!(sel.t===s.t&&sel.id===s.id))navStack.push(sel);
   sel=s;dirtyPol=true;if(!sideOpen)toggleSide(true);
-  for(const p of['chronicle','realms','figures','ages','almanac'])$('#view-'+p).hidden=true;
+  for(const p of['chronicle','realms','figures','fate','ages','almanac'])$('#view-'+p).hidden=true;
   $('#view-detail').hidden=false;
   renderDetail();syncThreadBtn();$('#detail').scrollTop=0;if(mode==='diplomacy')renderLegend();
 }
 function closeDetail(){if(navStack.length){sel=navStack.pop();dirtyPol=true;renderDetail();return}sel=null;dirtyPol=true;$('#view-detail').hidden=true;$('#view-'+tab).hidden=false;renderCurrent()}
 function selectRef(ref){if(!ref)return;const t=ref[0],id=+ref.slice(1);if('rsbgwa'.includes(t))select({t,id})}
-function renderCurrent(){if(sel){renderDetail();return}if(tab==='realms')renderRealms();else if(tab==='figures')renderFigures();else if(tab==='ages')renderAges();else if(tab==='almanac')renderAlmanac()}
+function renderCurrent(){if(sel){renderDetail();return}if(tab==='realms')renderRealms();else if(tab==='figures')renderFigures();else if(tab==='fate')renderFate();else if(tab==='ages')renderAges();else if(tab==='almanac')renderAlmanac()}
 function toggleSide(force){sideOpen=force??!sideOpen;$('#app').classList.toggle('side-closed',!sideOpen);$('#sideUse').setAttribute('href',sideOpen?'#i-layout-sidebar-right-collapse':'#i-layout-sidebar-right-expand');setTimeout(()=>{sizeChart();chartDirty=true},520)}
 $('#backBtn').addEventListener('click',closeDetail);
 $('#locateBtn').addEventListener('click',()=>{if(locate)flyTo(locate[0],locate[1],locate[2])});
@@ -362,8 +360,8 @@ function togglePlay(){playing=!playing;$('#playUse').setAttribute('href',playing
 function setSpeed(v){speed=v;for(const o of $$('#speedSeg button'))o.setAttribute('aria-pressed',String(+o.dataset.s===v))}
 $('#playBtn').addEventListener('click',togglePlay);
 for(const b of $$('#speedSeg button'))b.addEventListener('click',()=>setSpeed(+b.dataset.s));
-function setMode(m){mode=m;dirtyPol=true;for(const o of $$('#modeRail>button[data-m]'))o.setAttribute('aria-pressed',String(o.dataset.m===m));renderLegend()}
-for(const b of $$('#modeRail>button[data-m]'))b.addEventListener('click',()=>setMode(b.dataset.m));
+function setMode(m){mode=m;dirtyPol=true;for(const o of $$('#modeRail button[data-m]'))o.setAttribute('aria-pressed',String(o.dataset.m===m));renderLegend()}
+for(const b of $$('#modeRail button[data-m]'))b.addEventListener('click',()=>setMode(b.dataset.m));
 function setFollow(v){opts.follow=v;$('#followBtn').setAttribute('aria-pressed',String(v))}
 $('#followBtn').addEventListener('click',()=>setFollow(!opts.follow));
 $('#soundBtn').addEventListener('click',e=>{const b=e.currentTarget;if(Sound.on){Sound.stop();b.setAttribute('aria-pressed','false')}else if(Sound.start())b.setAttribute('aria-pressed','true')});
@@ -400,7 +398,7 @@ function runSearch(q){
 function markPal(){$$('.idx-item').forEach((b,i)=>b.setAttribute('aria-selected',String(i===palSel)));const s=$$('.idx-item')[palSel];if(s)s.scrollIntoView({block:'nearest'})}
 function choosePal(i){const it=palItems[i];if(!it)return;closePalette();selectRef(it.ref);setTimeout(()=>{if(locate)flyTo(locate[0],locate[1],locate[2])},30)}
 $('#searchBtn').addEventListener('click',openPalette);
-$('#scrim').addEventListener('click',()=>{closePalette();$('#banner').hidden=true});
+$('#scrim').addEventListener('click',()=>{if(!$('#choose').hidden){closeChoose();return}if(!$('#intro').hidden){closeIntro();return}if(!$('#genesis').hidden)return;closePalette();$('#banner').hidden=true});
 $('#palInput').addEventListener('input',e=>runSearch(e.target.value));
 $('#palInput').addEventListener('keydown',e=>{if(e.key==='ArrowDown'){palSel=Math.min(palItems.length-1,palSel+1);markPal();e.preventDefault()}else if(e.key==='ArrowUp'){palSel=Math.max(0,palSel-1);markPal();e.preventDefault()}else if(e.key==='Enter'){choosePal(palSel)}else if(e.key==='Escape'){closePalette()}});
 $('#palRes').addEventListener('click',e=>{const b=e.target.closest('.idx-item');if(b)choosePal(+b.dataset.i)});
@@ -409,7 +407,7 @@ document.addEventListener('keydown',e=>{
   if((e.key==='Enter'||e.key===' ')&&e.target.matches('.rrow,.fig[data-ref]')){e.preventDefault();selectRef(e.target.dataset.ref);return}
   if(e.key===' '){e.preventDefault();togglePlay()}
   else if(e.key==='/'||(e.key.toLowerCase()==='k'&&(e.metaKey||e.ctrlKey))){e.preventDefault();openPalette()}
-  else if(e.key==='Escape'){if(casting)endCast();else if(!$('#genesis').hidden)closeGenesis();else if(!$('#palette').hidden)closePalette();else if(!$('#banner').hidden){$('#banner').hidden=true;$('#scrim').hidden=true}else if(sel)closeDetail();else if(scrub)clearScrub()}
+  else if(e.key==='Escape'){if(casting)endCast();else if(!$('#choose').hidden)closeChoose();else if(!$('#intro').hidden)closeIntro();else if(!$('#genesis').hidden)closeGenesis();else if(!$('#palette').hidden)closePalette();else if(!$('#banner').hidden){$('#banner').hidden=true;$('#scrim').hidden=true}else if(sel)closeDetail();else if(scrub)clearScrub()}
   else if(e.key>='1'&&e.key<='5'&&!e.metaKey&&!e.ctrlKey)setSpeed([.5,1,2,4,8][+e.key-1]);
   else if(e.key.toLowerCase()==='f'&&!e.metaKey&&!e.ctrlKey)setFollow(!opts.follow);
   else if(e.key.toLowerCase()==='b'&&!e.metaKey&&!e.ctrlKey)toggleSide();
@@ -441,6 +439,7 @@ function showTip(mx,my){
   else if(th&&th.t==='ruin')h=`${hc('building-arch','death')}<b>Ruins of ${th.o.name}</b><span class="k">destroyed in ${th.o.year}</span>`;
   else if(o>=0){const r=S.realms[o];h=`<span class="hc-ico">${bannerSVG(r,20)}</span><b>${r.name}</b><span class="k">${BIOME[b].n}${G.river[c.cell]?', river':''}${G.res[c.cell]?', '+RES[G.res[c.cell]].n.toLowerCase():''}${S.farm[c.cell]?', fields':''}</span><span>${r.overlord!=null?tag('vassal','violet'):''}${X.atWar.has(r.id)?tag('at war','war'):''}${X.scar[c.cell]<1?tag('blighted','violet'):''}</span>`}
   else h=`${hc(isLand(b)?'mountain':'ship',isLand(b)?'nature':'knowledge')}<b>${BIOME[b].n}</b><span class="k">${isLand(b)?'unclaimed wilds':'open water'}${G.res[c.cell]?', '+RES[G.res[c.cell]].n.toLowerCase():''}</span>`;
+  if(th)h+=`<span class="hc-hint">Click to open its story</span>`;
   tip.innerHTML=h;tip.hidden=false;
   const tw=tip.offsetWidth,tht=tip.offsetHeight;tip.style.left=clamp(mx+16,4,cw-tw-4)+'px';tip.style.top=clamp(my+16,4,ch-tht-4)+'px';
 }

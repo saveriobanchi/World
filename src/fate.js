@@ -31,7 +31,17 @@ const ON_WORD={s:'a town or city',r:'a realm',l:'land',a:'land or sea',w:'the wo
 const HAND_MAX=5;
 function fateCfg(){return S.cfg||{}}
 function fateEvery(){return fateCfg().fate||10}
-function initFate(){if(!S.fate)S.fate={hand:[],next:S.year+fateEvery(),played:[]};if(!S.atlas)S.atlas=[];if(S.thread===undefined)S.thread=null}
+function initFate(){
+  if(!S.fate)S.fate={hand:[],next:S.year+fateEvery(),played:[]};
+  const F=S.fate;if(!F.offers)F.offers=[];if(!F.past)F.past=[];if(F.prophecy===undefined)F.prophecy=null;if(F.kept==null)F.kept=0;if(F.calm==null)F.calm=0;
+  if(F.nextProphecy==null)F.nextProphecy=S.year+8+Math.floor(Math.random()*8);
+  if(!S.atlas)S.atlas=[];if(S.thread===undefined)S.thread=null}
+const watching=()=>fateEvery()>1000;
+// omens come sealed: Fate breaks the seal and keeps one of two (three, when a prophecy is kept)
+function drawOmens(n){const F=S.fate,held=new Set([...F.hand,...F.offers.flat()]),recent=new Set(F.played.slice(-4).map(p=>p.k)),out=[];
+  for(let i=0;i<n;i++){const pool=ARC_KEYS.filter(k=>!held.has(k)&&!out.includes(k));out.push(wpick(pool,k=>recent.has(k)?.3:1))}return out}
+const heldCount=()=>S.fate.hand.length+S.fate.offers.length;
+function takeOffer(i,k){const F=S.fate,o=F.offers[i];if(!o||!o.includes(k))return false;F.offers.splice(i,1);F.hand.push(k);return true}
 function drawOmen(){
   const held=new Set(S.fate.hand),recent=new Set(S.fate.played.slice(-4).map(p=>p.k));
   const pool=ARC_KEYS.filter(k=>!held.has(k));
@@ -42,9 +52,10 @@ function dealHand(n){initFate();for(let i=0;i<n;i++)S.fate.hand.push(drawOmen())
 function fateYear(){
   initFate();
   if(S.year>=S.fate.next){
-    if(S.fate.hand.length<HAND_MAX){const k=drawOmen();S.fate.hand.push(k);X.newOmen=k}
+    if(heldCount()<HAND_MAX){const o=drawOmens(2);S.fate.offers.push(o);X.newOffer=o}
     S.fate.next=S.year+fateEvery();
   }
+  prophecyYear();
   if(S.year%10===0)snapAtlas();
 }
 
@@ -56,7 +67,8 @@ function omenTarget(k,cell){
   const x=cell%W,y=(cell/W)|0,land=isLand(G.biome[cell]),o=S.owner[cell];
   if(A.on==='s'){let best=null,bd=20;for(const s of S.sets){const d=d2(s.x,s.y,x,y);if(d<bd){bd=d;best=s}}
     return best?{ok:true,target:{s:best},x:best.x,y:best.y}:{ok:false,why:'Lay this on a town or city.'}}
-  if(A.on==='r'){if(o>=0&&S.realms[o].alive){const r=S.realms[o],c=X.byId.get(r.cap);return{ok:true,target:{r},x:c?c.x:x,y:c?c.y:y}}
+  if(A.on==='r'){if(o>=0&&S.realms[o].alive){const r=S.realms[o],c=X.byId.get(r.cap),why=OMEN_OK[k]&&OMEN_OK[k](r);
+      if(why)return{ok:false,why:`${r.name}: ${why.charAt(0).toLowerCase()+why.slice(1)}`,x:c?c.x:x,y:c?c.y:y};return{ok:true,target:{r},x:c?c.x:x,y:c?c.y:y}}
     return{ok:false,why:'Lay this on the land of a realm.'}}
   if(A.on==='l'){if(!land)return{ok:false,why:'Lay this on land.'};if(k==='founder'&&tooClose(x,y,4))return{ok:false,why:'Too close to a town. Choose open land.'};
     if(k==='horde'&&tooClose(x,y,5))return{ok:false,why:'Too close to a town. The horde must gather in the wilds.'};return{ok:true,target:{cell},x,y}}
@@ -64,16 +76,26 @@ function omenTarget(k,cell){
 }
 function castOmen(k,cell){
   const t=omenTarget(k,cell);if(!t.ok)return t;
-  const why=OMEN_FX[k](t.target);
+  X.fateRefs=[];const why=OMEN_FX[k](t.target);
   if(typeof why==='string')return{ok:false,why};
   const i=S.fate.hand.indexOf(k);if(i>=0)S.fate.hand.splice(i,1);
-  S.fate.played.push({k,y:S.year,x:t.x,yy:t.y});if(S.fate.played.length>200)S.fate.played.shift();
+  const tn=t.target.s?t.target.s.name:t.target.r?t.target.r.name:A_ON_NAME(k,t);
+  S.fate.played.push({k,y:S.year,x:t.x,yy:t.y,refs:(X.fateRefs||[]).slice(0,4),on:tn});if(S.fate.played.length>200)S.fate.played.shift();
   agg();computeBorders();dirtyPol=true;dirtyNet=true;
   return{ok:true,x:t.x,y:t.y};
 }
-const FL=(k,t,refs,x,y)=>log(2,'fate',`Fate laid ${ARCANA[k].n.replace(/^The /,'the ')} upon ${t}`,refs,x,y,{fate:1});
+const FL=(k,t,refs,x,y)=>(X.fateRefs=refs,log(2,'fate',`Fate laid ${ARCANA[k].n.replace(/^The /,'the ')} upon ${t}`,refs,x,y,{fate:1}));
 function neighbours(r){const out=new Set();for(const[k]of X.border){const a=Math.floor(k/4096),b=k%4096;if(a===r.id&&S.realms[b]&&S.realms[b].alive)out.add(b);else if(b===r.id&&S.realms[a]&&S.realms[a].alive)out.add(a)}return[...out].map(i=>S.realms[i])}
 function nearestRealm(x,y){let best=null,bd=1e9;for(const s of S.sets){const d=d2(s.x,s.y,x,y);if(d<bd){bd=d;best=S.realms[s.realm]}}return best}
+const A_ON_NAME=(k,t)=>ARCANA[k].on==='w'?'the world':t.target.cell!=null?'the land '+near(t.target.cell%W,(t.target.cell/W)|0):'';
+const OMEN_OK={
+  wedding:r=>S.realms.some(o=>o.alive&&o.id!==r.id)?null:'There is no house left to marry into.',
+  comet:r=>neighbours(r).some(o=>!findWar(r.id,o.id)&&o.id!==r.overlord&&o.overlord!==r.id)?null:'It has no neighbour left to covet.',
+  usurper:r=>setsOf(r.id).length>=3?null:'It is too small to tear apart.',
+  scholar:r=>setsOf(r.id).length?null:'It has no towns.',
+  oath:r=>setsOf(r.id).length?null:'It has no towns.',
+  voyage:r=>setsOf(r.id).some(s=>s.port)?null:'It has no harbour to sail from.',
+};
 const OMEN_FX={
   wanderer({s}){const r=S.realms[s.realm],f=chance(.4);
     const h={id:S.nid++,name:given(r.race,f),f,race:r.race,realm:r.id,home:s.name,hx:s.x,hy:s.y,born:S.year-ri(17,22),alive:true,ep:'the Fated',deeds:4};
@@ -139,6 +161,76 @@ const OMEN_FX={
   wonder({s}){const r=S.realms[s.realm],n=`the ${pick(WON_A)} ${pick(WON_B)}`;s.w.push({n,y:S.year});r.stab=Math.min(100,r.stab+8);s.pop*=1.05;
     FL('wonder',`${sn(s)}. Its people raised ${n}, and pilgrims came from every realm to see it.`,['s'+s.id,'r'+r.id],s.x,s.y)},
 };
+
+/* ---------- prophecies: what Fate has foreseen, and may help bring about ---------- */
+const FRAC=[[20,'a twentieth'],[16,'a sixteenth'],[12,'a twelfth'],[10,'a tenth'],[8,'an eighth'],[6,'a sixth'],[5,'a fifth'],[4,'a quarter'],[3,'a third'],[2,'half']];
+// how fast a realm's people have grown over the last few decades (1 = not at all)
+function momentum(id){const h=S.hist;if(!h||h.length<4)return 1;const now=h[h.length-1].p[id]||0,then=h[Math.max(0,h.length-8)].p[id]||0;return then?clamp(now/then,.3,4):1.5}
+function known(){let c=0;for(const r of S.realms)if(r.alive)c+=X.cells[r.id]||0;return Math.max(1,c)}
+const shareOf=id=>(X.cells[id]||0)/known();
+function faithShare(f){let c=0;for(const r of S.realms)if(r.alive&&r.faith===f)c+=X.cells[r.id]||0;return c/known()}
+const PROPH={
+  fall:{help:['usurper','comet','rat','horde','tower'],
+    make(){const rs=S.realms.filter(r=>r.alive&&r.overlord==null&&setsOf(r.id).length>=4&&S.year-r.founded>=10);if(!rs.length)return null;
+      const r=wpick(rs,r=>(S.wars.some(w=>w.a===r.id||w.b===r.id)?6:1)*((r.stab??60)<45?3:1)/momentum(r.id)),n=setsOf(r.id).length;
+      return{a:r.id,n,nm:r.name,txt:`the ${r.name} shall be broken`,done:`The ${r.name} was broken, as had been foretold.`,refs:['r'+r.id]}},
+    check:p=>!S.realms[p.a].alive||setsOf(p.a).length<=Math.floor(p.n*2/3),
+    progress(p){const k=setsOf(p.a).length,need=k-Math.floor(p.n*2/3);return`It holds ${k} of the ${p.n} towns it had; ${need} more must be lost.`}},
+  rise:{help:['crown','comet','oath','harvest','wedding'],
+    make(){const rs=S.realms.filter(r=>r.alive&&r.overlord==null&&setsOf(r.id).length>=2&&setsOf(r.id).length<=14);if(!rs.length)return null;const r=wpick(rs,r=>momentum(r.id)**2),n=setsOf(r.id).length,t=n+Math.max(2,Math.ceil(n*.3));
+      return{a:r.id,d:t,nm:r.name,txt:`the ${r.name} shall hold ${t} towns`,done:`The ${r.name} came to hold ${t} towns, as had been foretold.`,refs:['r'+r.id]}},
+    check:p=>S.realms[p.a].alive&&setsOf(p.a).length>=p.d,lost:p=>!S.realms[p.a].alive,
+    progress(p){const k=setsOf(p.a).length;return`It holds ${k} town${k===1?'':'s'}; it needs ${p.d}.`}},
+  empire:{help:['comet','oath','crown','harvest','usurper'],
+    make(){const rs=S.realms.filter(r=>r.alive).sort((a,b)=>shareOf(b.id)-shareOf(a.id));if(rs.length<3)return null;const top=rs[0],c=rs.slice(1,4).filter(r=>shareOf(r.id)>shareOf(top.id)*.55);if(!c.length)return null;const r=wpick(c,r=>shareOf(r.id)*momentum(r.id));
+      return{a:r.id,b:top.id,nm:r.name,txt:`the ${r.name} shall become the greatest realm in the known world`,done:`The ${r.name} became the greatest realm in the known world, as had been foretold.`,refs:['r'+r.id,'r'+top.id]}},
+    check:p=>{if(!S.realms[p.a].alive)return false;const m=shareOf(p.a);return!S.realms.some(r=>r.alive&&r.id!==p.a&&shareOf(r.id)>m)},lost:p=>!S.realms[p.a].alive,
+    progress(p){const r=S.realms.filter(r=>r.alive&&r.id!==p.a).reduce((a,b)=>!a||shareOf(b.id)>shareOf(a.id)?b:a,null);return r?`It rules ${(shareOf(p.a)*100).toFixed(1)}% of the known world; the ${r.name}, the greatest, rules ${(shareOf(r.id)*100).toFixed(1)}%.`:''}},
+  peace:{help:['dove','wedding'],
+    make(){if(S.wars.length<1)return null;return{txt:`the world shall know ten years without war`,done:`The world knew ten years without war, as had been foretold.`,refs:[]}},
+    check:()=>S.fate.calm>=10,
+    progress(){const n=new Set(S.wars.map(w=>w.name)).size;return n?`${n} war${n>1?'s are':' is'} being fought.`:`The world has been at peace for ${S.fate.calm} year${S.fate.calm===1?'':'s'}.`}},
+  faith:{help:['comet','crown','harvest','prophet'],
+    make(){if(rand()<.5)return null;const fs={};for(const r of S.realms)if(r.alive)fs[r.faith]=1;const c=Object.keys(fs).map(Number).filter(f=>faithShare(f)>.06&&faithShare(f)<.4);if(!c.length)return null;
+      const f=pick(c),cur=faithShare(f),fr=FRAC.find(([d])=>1/d>=cur*1.15);if(!fr)return null;const F=S.faiths[f];
+      return{a:f,d:fr[0],nm:F.name,txt:`the ${F.name} shall be kept across ${fr[1]} of the known world`,done:`The ${F.name} came to be kept across ${fr[1]} of the known world, as had been foretold.`,refs:[]}},
+    check:p=>faithShare(p.a)>=1/p.d,
+    progress(p){return`It is kept across ${(faithShare(p.a)*100).toFixed(1)}% of the known world; it needs ${(100/p.d).toFixed(0)}%.`}},
+  slay:{help:['wanderer','oath'],
+    make(){const bs=S.beasts.filter(b=>b.alive&&S.year-b.born>=2);if(!bs.length)return null;const b=wpick(bs,b=>1+Math.min(20,(b.kills||0)/500));
+      return{a:b.id,nm:b.name,txt:`${b.name} shall be slain`,done:`${b.name} was slain, as had been foretold.`,refs:['b'+b.id]}},
+    check:p=>{const b=S.beasts.find(q=>q.id===p.a);return!b||!b.alive},
+    progress(p){const b=S.beasts.find(q=>q.id===p.a);return b?`The ${b.kind} has claimed ${fmtDead(b.kills||0)} lives.`:''}},
+  city:{help:['harvest','wonder','crown'],
+    make(){const m=Math.max(0,...S.sets.map(s=>s.pop));if(m<2000)return null;const n=Math.ceil(m*1.12/1000)*1000;
+      const w=n.toLocaleString('en-GB');return{a:n,txt:`a city of ${w} souls shall stand in ${S.name}`,done:`A city of ${w} souls rose in ${S.name}, as had been foretold.`,refs:[]}},
+    check:p=>S.sets.some(s=>s.pop>=p.a),
+    progress(p){const s=S.sets.reduce((a,b)=>b.pop>a.pop?b:a,S.sets[0]);return s?`The greatest, ${s.name}, holds ${Math.round(s.pop).toLocaleString('en-GB')}.`:''}},
+  learn:{help:['scholar','wild','voyage'],
+    make(){const t=Math.max(0,...S.realms.filter(r=>r.alive).map(r=>techOf(r))),m=Math.floor(t);if(m>=6||t-m<.45)return null;
+      return{a:m+1,txt:`a realm shall enter the Age of ${TECH_AGE[m+1]}`,done:`A realm entered the Age of ${TECH_AGE[m+1]}, as had been foretold.`,refs:[]}},
+    check:p=>S.realms.some(r=>r.alive&&techOf(r)>=p.a),
+    progress(){const r=S.realms.filter(r=>r.alive).reduce((a,b)=>techOf(b)>techOf(a)?b:a,S.realms.find(r=>r.alive));return r?`The most learned, the ${r.name}, stands at ${techOf(r).toFixed(1)} of ${'6'}.`:''}},
+};
+const PROPH_KEYS=Object.keys(PROPH);
+function prophecyYear(){
+  const F=S.fate;
+  if(!S.wars.length)F.calm++;else F.calm=0;
+  if(watching())return;
+  const p=F.prophecy;
+  if(p){const P=PROPH[p.k];
+    if(P.check(p)){F.prophecy=null;F.kept++;F.past.push({k:p.k,txt:p.txt,by:p.by,y:S.year,ok:true});F.nextProphecy=S.year+8+Math.floor(rand()*8);
+      log(2,'fate',p.done,p.refs||[]);const o=drawOmens(3);F.offers.push(o);X.newOffer=o;X.prophecyEnd={ok:true,p};return}
+    if(S.year>=p.by||(P.lost&&P.lost(p))){F.prophecy=null;F.past.push({k:p.k,txt:p.txt,by:p.by,y:S.year,ok:false});F.nextProphecy=S.year+10+Math.floor(rand()*8);
+      log(1,'fate',`The prophecy that ${p.txt} came to nothing.`,p.refs||[]);X.prophecyEnd={ok:false,p};return}
+    return}
+  if(S.year<F.nextProphecy)return;
+  const last=F.past.length?F.past[F.past.length-1].k:null;
+  for(const k of PROPH_KEYS.filter(k=>k!==last).sort(()=>rand()-.5)){const q=PROPH[k].make();if(!q)continue;
+    q.k=k;q.y=S.year;q.by=S.year+Math.max(40,Math.min(100,fateEvery()*6))+Math.floor(rand()*12);F.prophecy=q;
+    log(1,'fate',`A prophecy was spoken: before anno ${q.by}, ${q.txt}.`,q.refs||[]);X.newProphecy=q;return}
+  F.nextProphecy=S.year+5;
+}
 
 /* ---------- the red thread: one life, followed ---------- */
 function threadOf(ref){

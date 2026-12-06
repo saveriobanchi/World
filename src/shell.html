@@ -8,7 +8,7 @@
 <div class="app" id="app">
   <section class="mapwrap" id="mapwrap" aria-label="World map">
     <canvas id="map"></canvas>
-    <div class="veil top" aria-hidden="true"></div><div class="veil bottom" aria-hidden="true"></div>
+    <div class="veil top" aria-hidden="true"></div><div class="veil left" aria-hidden="true"></div><div class="veil bottom" aria-hidden="true"></div>
     <div class="hovercard" id="tip" hidden></div>
   </section>
 
@@ -56,14 +56,16 @@
     <div class="label">The world</div>
     <p class="note" id="seedNote"></p>
     <button class="btn-line gold" type="button" id="newBtn"><span>Genesis: begin a new world</span></button>
+    <button class="btn-line" type="button" id="introBtn"><span>How to play</span></button>
     <div class="label">Credits</div>
     <p class="note">Engravings and tarot art generated with Higgsfield. Symbols from <a href="https://game-icons.net" target="_blank" rel="noopener">game-icons.net</a> (CC BY 3.0). Type: Cormorant Garamond &amp; Jost (OFL).</p>
     <div class="label">Keys</div>
     <div class="keys"><span><kbd>Space</kbd>pause</span><span><kbd>1–5</kbd>pace</span><span><kbd>/</kbd>index</span><span><kbd>F</kbd>follow</span><span><kbd>B</kbd>codex</span><span><kbd>Esc</kbd>back</span></div>
   </div>
 
-  <nav class="lenses" aria-label="Map lens" id="modeRail">
+  <nav class="margin" aria-label="Map lens" id="modeRail">
     <div class="lz-h">Lens</div>
+    <div class="lens-list">
     <button type="button" data-m="realms" aria-pressed="true">Realms</button>
     <button type="button" data-m="peoples" aria-pressed="false">Peoples</button>
     <button type="button" data-m="faith" aria-pressed="false">Faiths</button>
@@ -73,15 +75,17 @@
     <button type="button" data-m="knowledge" aria-pressed="false">Learning</button>
     <button type="button" data-m="density" aria-pressed="false">Souls</button>
     <button type="button" data-m="terrain" aria-pressed="false">The land</button>
-    <div class="zoom"><button type="button" id="zin" aria-label="Zoom in" data-tip="Closer"><svg class="i"><use href="#i-plus"/></svg></button><button type="button" id="zout" aria-label="Zoom out" data-tip="Further"><svg class="i"><use href="#i-minus"/></svg></button><button type="button" id="zreset" aria-label="Whole world" data-tip="Whole world"><svg class="i"><use href="#i-compass"/></svg></button></div>
+    </div>
+    <div class="legend" id="legend" aria-live="polite"></div>
   </nav>
-  <aside class="legend card" id="legend" aria-live="polite"></aside>
+  <div class="zoom" id="zoomBox"><button type="button" id="zin" aria-label="Zoom in" data-tip="Closer"><svg class="i"><use href="#i-plus"/></svg></button><button type="button" id="zout" aria-label="Zoom out" data-tip="Further"><svg class="i"><use href="#i-minus"/></svg></button><button type="button" id="zreset" aria-label="Whole world" data-tip="Whole world"><svg class="i"><use href="#i-compass"/></svg></button></div>
 
   <aside class="codex card" id="side">
     <nav class="tabs" role="tablist" id="nav">
       <button type="button" role="tab" data-tab="chronicle" aria-selected="true">Chronicle</button>
       <button type="button" role="tab" data-tab="realms" aria-selected="false">Realms</button>
       <button type="button" role="tab" data-tab="figures" aria-selected="false">Figures</button>
+      <button type="button" role="tab" data-tab="fate" aria-selected="false" class="tab-fate">Fate</button>
       <button type="button" role="tab" data-tab="ages" aria-selected="false">Ages</button>
       <button type="button" role="tab" data-tab="almanac" aria-selected="false">Almanac</button>
     </nav>
@@ -94,24 +98,27 @@
     </div>
     <div class="view scroll" id="view-realms" hidden></div>
     <div class="view scroll" id="view-figures" hidden></div>
+    <div class="view scroll" id="view-fate" hidden></div>
     <div class="view scroll" id="view-ages" hidden><canvas id="ages"></canvas></div>
     <div class="view scroll" id="view-almanac" hidden></div>
     <div class="view" id="view-detail" hidden>
-      <div class="crumbs"><button type="button" class="back" id="backBtn"><svg class="i"><use href="#i-arrow-left"/></svg><span id="backLbl">Back</span></button><span class="crumb-acts"><button type="button" class="ring sm thread-btn" id="threadBtn" data-tip="Follow the red thread"><svg viewBox="0 0 24 24" class="i"><path d="M4 18c3-9 6 3 9-5s4-6 7-7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="4" cy="18" r="1.8"/></svg></button><button type="button" class="ring sm" id="locateBtn" data-tip="Find on the map"><svg class="i"><use href="#i-crosshair"/></svg></button></span></div>
+      <div class="crumbs"><button type="button" class="back" id="backBtn"><svg class="i"><use href="#i-arrow-left"/></svg><span id="backLbl">Back</span></button><span class="crumb-acts"><button type="button" class="follow-btn" id="threadBtn"><svg viewBox="0 0 24 24" class="i" aria-hidden="true"><path d="M3 17c3-8 6 2 9-4s4-6 9-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="3.2" cy="17" r="2"/></svg><span id="threadLbl">Follow</span></button><button type="button" class="ring sm" id="locateBtn" data-tip="Find on the map"><svg class="i"><use href="#i-crosshair"/></svg></button></span></div>
       <div class="scroll detail" id="detail"></div>
     </div>
   </aside>
 
-  <section class="strip card" aria-label="The atlas of years">
+  <section class="strip" aria-label="The atlas of years">
     <div class="strip-h"><span class="lz-h">The atlas of years</span><span class="scrub-lbl" id="scrubLbl">Drag across the years to turn the atlas back</span><button type="button" class="btn-mini" id="scrubBack" hidden>Return to the present</button></div>
     <div class="chart-box"><canvas id="chart"></canvas><div class="chart-tip" id="chartTip" hidden></div></div>
   </section>
 
   <div class="thread card" id="thread" hidden aria-live="polite"></div>
-  <section class="fate" aria-label="Fate's hand">
+  <section class="fate" aria-label="Fate">
+    <button type="button" class="prophecy" id="prophecy" hidden></button>
+    <div class="fate-h"><span class="lz-h">Fate's hand</span><span class="omen-next" id="omenNext"></span></div>
     <div class="hand" id="hand" role="list" aria-label="Omens in your hand"></div>
-    <div class="omen-next" id="omenNext"></div>
   </section>
+  <div class="reading" id="reading" hidden aria-hidden="true"></div>
   <div class="cast card" id="cast" hidden role="dialog" aria-label="Lay an omen"></div>
 
   <div class="heralds" id="toasts" aria-live="polite"></div>
@@ -122,6 +129,8 @@
     <div class="idx-res" id="palRes"></div>
   </div>
   <div class="modal card" id="banner" hidden></div>
+  <div class="intro" id="intro" hidden role="dialog" aria-label="How to play"></div>
+  <div class="choose" id="choose" hidden role="dialog" aria-label="Choose an omen"></div>
   <form class="modal card genesis" id="genesis" hidden>
     <h3>Genesis</h3>
     <p>Every world begins as a seed. Choose what this one will be made of, or leave it to chance.</p>

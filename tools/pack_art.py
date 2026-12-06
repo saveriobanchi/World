@@ -49,6 +49,7 @@ art = {
     'charge': {os.path.basename(f)[:-4]: plain(f, quality=90) for f in sorted(glob.glob(f'{A}/charges/*.png'))},
     'emblem': {os.path.basename(f)[:-4]: mask(f, 112) for f in sorted(glob.glob(f'{A}/emblems/*.png'))},
     'arcana': {os.path.basename(f)[:-4]: plain(f, (240, 360), quality=80) for f in sorted(glob.glob(f'{A}/arcana/*.jpg'))},
+    'plate': {os.path.basename(f)[:-4]: plain(f, (240, 360), quality=80) for f in sorted(glob.glob(f'{A}/plates/*.jpg'))},
     'compass': plain(f'{A}/compass.png', (256, 256), quality=90),
     'card': plain(f'{A}/card.jpg', None, quality=82),
 }
