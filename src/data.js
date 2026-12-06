@@ -34,6 +34,8 @@ const CAT={
   harvest:['wheat','nature'],winter:['snowflake','nature'],storm:['storm','nature'],thaw:['sun','nature'],
   famine:['grain','disaster'],quake:['volcano','disaster'],flood:['droplet','disaster'],fire:['flame','disaster'],
   dragon:['dragon','monster'],giant:['hand-rock','monster'],lich:['skull','monster'],serpent:['ripple','monster'],slay:['medal','monster'],
+  eruption:['volcano','disaster'],starfall:['comet','magic'],portent:['moon','magic'],surge:['spiral','magic'],miracle:['sparkles','faith'],
+  grove:['tree','nature'],stones:['star','magic'],maw:['ripple','disaster'],relic:['building-arch','knowledge'],law:['scale','nature'],legend:['script','faith'],unwritten:['crystal','fate'],
 };
 const catIcon=c=>(CAT[c]||CAT.era)[0];
 const catDom=c=>(CAT[c]||CAT.era)[1];

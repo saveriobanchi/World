@@ -109,10 +109,11 @@ const TRAIT_KEYS=Object.keys(TRAITS);
 const WORK_A=['Seven Winds','the Drowned Stars','Silver Rain','the First Kings','Ash and Iron','the Long Road','Hidden Fire','Quiet Waters','the Thousand Doors','Falling Leaves','the Last Summer','Glass Mountains'];
 
 /* ---------- names ---------- */
-function placeName(race){const n=NM[race];for(let k=0;k<8;k++){const s=cap1(pick(n.ps)+pick(n.pe)).replace(/(.)\1\1/g,'$1$1');if(!X.names||!X.names.has(s)){X.names&&X.names.add(s);return s}}return cap1(pick(n.ps)+pick(n.pe))}
-function coreName(race){const n=NM[race];return cap1(pick(n.ps)+pick(n.ce)).replace(/(.)\1\1/g,'$1$1')}
-function given(race,f){const n=NM[race];return cap1(pick(n.ps)+pick(f?n.gf:n.gm)).replace(/(.)\1\1/g,'$1$1')}
-function worldName(){return pick(['Ae','Thal','Vor','Ery','Os','Mir','Kal','Ula','Ser','Ith','Bra'])+pick(['dora','ethis','anor','yssia','ia','undar','eth','aris','enmoor','oth'])}
+const tongue=race=>(S&&S.lang&&S.lang[race])||NM[race];
+function placeName(race){const n=tongue(race);for(let k=0;k<8;k++){const s=cap1(pick(n.ps)+pick(n.pe)).replace(/(.)\1\1/g,'$1$1');if(!X.names||!X.names.has(s)){X.names&&X.names.add(s);return s}}return cap1(pick(n.ps)+pick(n.pe))}
+function coreName(race){const n=tongue(race);return cap1(pick(n.ps)+pick(n.ce)).replace(/(.)\1\1/g,'$1$1')}
+function given(race,f){const n=tongue(race);return cap1(pick(n.ps)+pick(f?n.gf:n.gm)).replace(/(.)\1\1/g,'$1$1')}
+function worldName(){return pick([()=>pick(['Ae','Thal','Vor','Ery','Os','Mir','Kal','Ula','Ser','Ith','Bra','Nim','Cael','Dra','Hes','Iri','Lo','Myr','Pel','Quor','Sab','Tir','Ves','Zan'])+pick(['dora','ethis','anor','yssia','ia','undar','eth','aris','enmoor','oth','avel','ond','ysse','arra','emir','olis','une','ard']),()=>elderWord(),()=>coreName(pick(RK))+pick(['ia','or','eth','and'])])()}
 const WAR_N=['Crowns','Ashes','the Broken Oath','Thorns','Salt','the Iron Pass','the Red Banner','Ravens','the Severed Hand','Embers','Three Rivers','the Pale Sun','Tears','Lanterns','Bells','the Long Winter','the Burning Bridges','Silver'];
 const CAUSES=['a border dispute','a murdered envoy','a stolen relic','an insult to the crown','grazing rights','a broken marriage pact','old grudges','river tolls','a disputed heir','the mountain passes','a raided caravan','rich mines on the border'];
 const F_A=['Burning','Silver','Drowned','Hollow','Eternal','Weeping','Golden','Nameless','Ashen','Starlit','Thousandfold','Iron','Pale','Sleeping','Seventh'];

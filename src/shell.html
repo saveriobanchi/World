@@ -134,6 +134,10 @@
   <form class="modal card genesis" id="genesis" hidden>
     <h3>Genesis</h3>
     <p>Every world begins as a seed. Choose what this one will be made of, or leave it to chance.</p>
+    <div class="g-dream" id="gDreamBox" hidden>
+      <label class="g-f"><span class="lz-h">Dream it with Claude <em>optional</em></span><textarea id="gDream" rows="2" maxlength="400" spellcheck="true" placeholder="A drowned world of island monasteries, where the old gods sleep under the tide…"></textarea></label>
+      <div class="g-dream-row"><p class="g-dream-st" id="gDreamSt" role="status" aria-live="polite">Claude will name its peoples, faiths, laws, marvels and first legends.</p><button type="button" class="tale-act" id="gDreamStop" hidden><svg class="i"><use href="#i-x"/></svg><span>Stop</span></button></div>
+    </div>
     <div class="g-grid">
       <label class="g-f"><span class="lz-h">The world's name</span><input id="gName" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
       <label class="g-f"><span class="lz-h">Seed</span><input id="gSeed" type="text" maxlength="24" autocomplete="off" spellcheck="false"></label>
@@ -144,7 +148,7 @@
     <div class="g-f"><span class="lz-h">Monsters</span><div class="choice" data-k="monsters"><button type="button" data-v=".4">Rare</button><button type="button" data-v="1" aria-pressed="true">Of legend</button><button type="button" data-v="2.2">A plague of them</button></div></div>
     <div class="g-f"><span class="lz-h">Magic</span><div class="choice" data-k="magic"><button type="button" data-v=".4">Faint</button><button type="button" data-v="1" aria-pressed="true">Strong</button><button type="button" data-v="2.5">Wild</button></div></div>
     <div class="g-f"><span class="lz-h">Fate's hand</span><div class="choice" data-k="fate"><button type="button" data-v="6">Generous</button><button type="button" data-v="10" aria-pressed="true">Measured</button><button type="button" data-v="20">Sparing</button><button type="button" data-v="100000">Only watch</button></div></div>
-    <div class="g-acts"><button type="button" class="btn-line" id="gCancel"><span>Keep this world</span></button><button type="submit" class="btn-line gold"><span>Let it begin</span></button></div>
+    <div class="g-acts"><button type="button" class="btn-line" id="gCancel"><span>Keep this world</span></button><button type="submit" class="btn-line gold" id="gGo"><span>Let it begin</span></button></div>
   </form>
   <div class="loading" id="loading">
     <img class="load-card" id="loadCard" alt="">

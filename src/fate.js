@@ -25,9 +25,10 @@ const ARCANA={
   wonder:{n:'The Wonder',num:17,on:'s',say:'Lay it on a city. Its people will raise something the ages will remember.'},
   voyage:{n:'The Voyage',num:18,on:'r',say:'Lay it on a realm with a harbour. Its ships will find a far shore and plant a colony there.'},
   oath:{n:'The Oath',num:19,on:'r',say:'Lay it on a realm. A captain will kneel and swear to lead its armies to glory.'},
+  unwritten:{n:'The Unwritten',num:20,on:'x',say:'Lay it anywhere, on land or sea. What happens there is written by no rule of this world. Not even Fate knows.'},
 };
 const ARC_KEYS=Object.keys(ARCANA);
-const ON_WORD={s:'a town or city',r:'a realm',l:'land',a:'land or sea',w:'the world'};
+const ON_WORD={s:'a town or city',r:'a realm',l:'land',a:'land or sea',x:'anywhere',w:'the world'};
 const HAND_MAX=5;
 function fateCfg(){return S.cfg||{}}
 function fateEvery(){return fateCfg().fate||10}
@@ -39,13 +40,15 @@ function initFate(){
 const watching=()=>fateEvery()>1000;
 // omens come sealed: Fate breaks the seal and keeps one of two (three, when a prophecy is kept)
 function drawOmens(n){const F=S.fate,held=new Set([...F.hand,...F.offers.flat()]),recent=new Set(F.played.slice(-4).map(p=>p.k)),out=[];
-  for(let i=0;i<n;i++){const pool=ARC_KEYS.filter(k=>!held.has(k)&&!out.includes(k));out.push(wpick(pool,k=>recent.has(k)?.3:1))}return out}
+  for(let i=0;i<n;i++){const pool=ARC_KEYS.filter(k=>!held.has(k)&&!out.includes(k));out.push(wpick(pool,omenWeight(recent)))}return out}
+// the Unwritten surfaces more often when Claude is at the table to write it
+const omenWeight=recent=>k=>(recent.has(k)?.3:1)*(k==='unwritten'&&AI.ok?2.2:1);
 const heldCount=()=>S.fate.hand.length+S.fate.offers.length;
 function takeOffer(i,k){const F=S.fate,o=F.offers[i];if(!o||!o.includes(k))return false;F.offers.splice(i,1);F.hand.push(k);return true}
 function drawOmen(){
   const held=new Set(S.fate.hand),recent=new Set(S.fate.played.slice(-4).map(p=>p.k));
   const pool=ARC_KEYS.filter(k=>!held.has(k));
-  return wpick(pool,k=>recent.has(k)?.3:1);
+  return wpick(pool,omenWeight(recent));
 }
 function dealHand(n){initFate();for(let i=0;i<n;i++)S.fate.hand.push(drawOmen())}
 // once a year: a new omen comes to hand, the atlas is copied every decade
@@ -158,6 +161,7 @@ const OMEN_FX={
   oath({r}){const ss=setsOf(r.id);if(!ss.length)return'This realm has no towns.';const s=wpick(ss,s=>s.pop),f=chance(.35);
     const p={id:S.nid++,kind:'general',name:given(r.race,f),f,realm:r.id,home:s.name,born:S.year-ri(20,28),alive:true,works:[],deeds:3,race:r.race};S.greats.push(p);r.stab=Math.min(100,r.stab+8);
     if(X.atWar.has(r.id))raiseArmies(r);FL('oath',`${rn(r)}. In ${sn(s)}, ${gn(p)} knelt before ${rulerStr(r)} and swore to lead its armies.`,['r'+r.id,'s'+s.id,'g'+p.id],s.x,s.y)},
+  unwritten({cell}){const x=cell%W,y=(cell/W)|0;FL('unwritten',`the ${isLand(G.biome[cell])?'land':'sea'} ${near(x,y)}, and left the page blank.`,[],x,y);unwrite(cell)},
   wonder({s}){const r=S.realms[s.realm],n=`the ${pick(WON_A)} ${pick(WON_B)}`;s.w.push({n,y:S.year});r.stab=Math.min(100,r.stab+8);s.pop*=1.05;
     FL('wonder',`${sn(s)}. Its people raised ${n}, and pilgrims came from every realm to see it.`,['s'+s.id,'r'+r.id],s.x,s.y)},
 };

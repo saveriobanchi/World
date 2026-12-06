@@ -172,12 +172,13 @@ function paintTerrain(g,seed,nm){
 
 /* Engraved stamps (Higgsfield-generated, see assets/) laid on a jittered lattice and sorted by depth,
    so ranges and woods overlap the way they do on hand-drawn charts. */
+const TOPT={volc:.05};
 function drawStamps(c,g,seed){
-  const r=mulberry(seed^0x51ED27),st=ARTIMG.stamp,list=[];
+  const r=mulberry(seed^0x51ED27),st=ARTIMG.stamp,list=[];g.volcs=[];
   const at=(x,y)=>{const cx=Math.floor(x/KR),cy=Math.floor(y/KR);return cx<0||cy<0||cx>=W||cy>=H?-1:g.biome[cy*W+cx]};
   const scan=(step,fn)=>{let row=0;for(let y=step/2;y<RH;y+=step*.8,row++)for(let x=step/2+(row%2)*step/2;x<RW;x+=step){const px=x+(r()-.5)*step*.7,py=y+(r()-.5)*step*.5;const b=at(px,py);if(b>=0)fn(b,px,py)}};
   scan(KR*1.55,(b,x,y)=>{
-    if(b===B.PEAK)list.push({k:r()<.05?'volcano':'peak',x,y,w:KR*(3.2+r()*.9)});
+    if(b===B.PEAK)list.push({k:r()<TOPT.volc?'volcano':'peak',x,y,w:KR*(3.2+r()*.9)});
     else if(b===B.MOUNTAIN&&r()<.8)list.push({k:r()<.6?'range':'peak',x,y,w:KR*(2.5+r()*.7)});
   });
   scan(KR*2.1,(b,x,y)=>{if(b===B.HILLS&&r()<.5)list.push({k:'hill',x,y,w:KR*(2+r()*.5)})});
@@ -188,6 +189,7 @@ function drawStamps(c,g,seed){
   });
   list.sort((a,b)=>a.y-b.y);
   for(const o of list){const im=st[o.k];if(!im)continue;const h=o.w*im.height/im.width;
+    if(o.k==='volcano')g.volcs.push([Math.floor(o.x/KR),Math.floor(o.y/KR),o.x/KR,(o.y-h*.7)/KR,o.y/KR,o.w/KR]);
     c.save();c.translate(o.x,o.y);if(o.k!=='volcano'&&r()<.5)c.scale(-1,1);c.drawImage(im,-o.w/2,-h*.82,o.w,h);c.restore()}
   // marsh reeds and dune strokes stay as quick pen work
   c.strokeStyle='rgba(40,32,22,.6)';c.lineWidth=.6;c.beginPath();
@@ -202,7 +204,7 @@ const ARTIMG={stamp:{},charge:{}};let compassImg=null;
 function loadArt(){
   const L=src=>new Promise(res=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>res(null);i.src=src});const jobs=[];
   for(const grp of['stamp','charge'])for(const k in ART[grp])jobs.push(L(ART[grp][k]).then(i=>{ARTIMG[grp][k]=i}));
-  jobs.push(L(ART.compass).then(i=>{compassImg=i}));
+  jobs.push(L(ART.compass).then(i=>{compassImg=i}));jobs.push(loadSyms());
   return Promise.all(jobs);
 }
 

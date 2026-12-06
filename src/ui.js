@@ -167,6 +167,9 @@ function renderAlmanac(){
   const frontier=FK.map(f=>{let best=null;for(const r of alive)if(!best||r.k[f]>best.k[f])best=r;return{f,lv:best?best.k[f]:0,r:best}});
   $('#view-almanac').innerHTML=`<div class="sect">The world of ${S.name}</div>
     <div class="facts">${[['Souls',fmt(pop)],['Years',S.year],['Realms',alive.filter(r=>r.overlord==null).length],['Vassals',alive.filter(r=>r.overlord!=null).length],['Settlements',S.sets.length],['Wonders',wonders],['Farmland',(farm/G.land*100).toFixed(0)+'%'],['Faiths',S.faiths.filter(f=>f.ext==null).length],['Ruins',S.ruins.length],['Ages',S.eras.length]].map(([k,v])=>fact(k,v)).join('')}</div>
+    <div class="sect">Laws of this world</div><div class="laws">${(S.laws||[]).map(k=>{const L=LAWS_W[k];return L?`<div class="law">${icd(L.ico,'magic')}<div><b>${L.n}</b><span>${L.d}</span></div></div>`:''}).join('')||'<div class="empty">This world keeps only the common laws.</div>'}</div>
+    ${S.marks&&S.marks.length?`<div class="sect">Marvels of the land</div><ul class="mini marvels">${S.marks.map(m=>`<li><span>${icd(MARK[m.k].ico,MARK_DOM[m.k])}${mn(m,1)}</span><span>${m.dead?'burned':MARK[m.k].n.toLowerCase()}</span></li>`).join('')}</ul>`:''}
+    ${S.elders?`<div class="kicker" style="margin-top:10px">Before the first realms, ${esc(S.elders)} walked here.</div>`:''}
     <div class="sect">Peoples</div>${shareBar(RK.map(k=>({n:RACES[k].pl.replace(/^./,c=>c.toUpperCase()),v:byRace[k]||0,c:`rgb(${RACE_RGB[k].join(',')})`})))}
     <div class="sect">Faiths, by followers</div>${shareBar(top)}
     <div class="sect">The frontier of knowledge</div><div class="fields">${frontier.map(({f,lv,r})=>`<div class="field">${ico(FIELDS[f].ico)}<span>${FIELDS[f].n}</span><span class="pips">${[0,1,2,3,4,5].map(i=>`<i class="${i<lv?'on':''}"></i>`).join('')}</span>${r&&lv?`<small>${capF(FIELDS[f].l[lv-1])}, held by ${r.name}</small>`:''}</div>`).join('')}</div>
@@ -203,7 +206,7 @@ function renderDetail(){
     const tags=[r.overlord!=null?tag('vassal','violet'):'',vass.length?tag(`${vass.length} vassal${vass.length>1?'s':''}`,'violet'):'',X.atWar.has(r.id)?tag('at war','war'):'',r.golden>S.year?tag('golden age','gold'):'',!r.alive?tag(r.merged!=null?'joined '+S.realms[r.merged].core:'fallen','grey'):''].join('');
     const saying=SAYINGS[ru.traits[0]];
     el.innerHTML=head(bannerSVG(r,70),r.name,`${RACES[r.race].n} ${r.tier===2?'empire':r.tier===1?'kingdom':'tribe'} · since anno ${r.founded}`,r.motto,tags,r.overlord!=null?`Sworn to ${rnB(S.realms[r.overlord])} since ${r.vassalSince}.`:r.parent!=null?`Broke from ${rnB(S.realms[r.parent])}.`:'')+
-      (r.alive?`${saying?`<div class="quote">${saying}<cite>${rulerStr(r)}</cite></div>`:''}
+      legendSlot('r'+r.id)+(r.alive?`${saying?`<div class="quote">${saying}<cite>${rulerStr(r)}</cite></div>`:''}
       <h4 class="h">Standing among the realms</h4><div class="bars">
         ${bar('Population',fmt(pop),pop/maxOf(o=>X.pop[o.id]||0))}${bar('Territory',(cells/G.land*100).toFixed(1)+'%',cells/maxOf(o=>X.cells[o.id]||0))}${bar('Treasury',fmt(r.gold),r.gold/maxOf(o=>o.gold))}
         ${bar('Military',fmt(power(r)*10),power(r)/maxOf(power),'#c8574a')}${bar('Stability',Math.round(r.stab)+' / 100',r.stab/100,r.stab<30?'#c8574a':'#79a891')}${bar('Learning',TECH_AGE[Math.round(techOf(r))],techOf(r)/6,'#86a3c4')}</div>
@@ -241,6 +244,7 @@ function renderDetail(){
       ${s.w.length?`<h4 class="h">Wonders</h4><ul class="mini">${s.w.map(w=>`<li><span>${capF(w.n)}</span><span>${w.y}</span></li>`).join('')}</ul>`:''}
       ${trade?`<h4 class="h">Trade roads</h4><ul class="mini">${trade}</ul>`:''}
       ${born?`<h4 class="h">Born here</h4><ul class="mini">${born}</ul>`:''}
+      ${legendSlot('s'+s.id)}
       <h4 class="h">Chronicle</h4>${historyFor(byRef('s'+s.id))}`;
   }else if(sel.t==='a'){
     const a=S.armies.find(q=>q.id===sel.id);if(!a){el.innerHTML=`<div class="empty" style="padding-top:24px">This army has been disbanded or destroyed.</div>`;$('#locateBtn').hidden=true;return}
@@ -257,18 +261,31 @@ function renderDetail(){
       `<div class="score-l" style="margin-top:16px"><span>${rnB(A)}</span><span>${rnB(Bb)}</span></div><div class="scorebar"><i style="width:${pa}%;background:${A.color}"></i><i style="width:${100-pa}%;background:${Bb.color}"></i></div>
       <div class="facts" style="margin-top:14px">${fact('Battles',w.battles)}${fact('Sieges',w.sieges)}${fact(A.core+' fallen',fmtDead(w.lossA))}${fact(Bb.core+' fallen',fmtDead(w.lossB))}${fact('Advantage',Math.abs(w.score)<10?'neither':(w.score>0?A:Bb).name)}</div>
       <h4 class="h">Armies</h4><ul class="mini">${S.armies.filter(a=>a.realm===w.a||a.realm===w.b).map(a=>`<li><span><a class="ref" data-ref="a${a.id}">${capF(a.name)}</a>, ${S.realms[a.realm].core}</span><span>${fmt(a.size)}</span></li>`).join('')||'<li><span>No armies in the field</span><span></span></li>'}</ul>
+      ${legendSlot('w'+w.id)}
       <h4 class="h">Chronicle</h4>${historyFor(e=>e.y>=w.start&&e.r.includes('r'+w.a)&&e.r.includes('r'+w.b))}`;
   }else if(sel.t==='b'){
     const b=S.beasts.find(q=>q.id===sel.id);if(!b)return closeDetail();locate=[b.x,b.y,3];
     const age=(b.alive?S.year:(b.slain||S.year))-b.born;
     el.innerHTML=head(emblem(catIcon(b.kind),'monster'),b.name,capF(b.kind),`first seen anno ${b.born}`,b.alive?'':tag(b.slain?'slain '+b.slain:'vanished','grey'),'')+
       `<h4 class="h">The beast</h4><div class="bars">${bar('Might',b.power+' / 12',b.power/12,'#b9475a')}${bar('Victims',fmtDead(b.kills),b.kills/Math.max(1,...S.beasts.map(x=>x.kills)),'#b9475a')}${bar('Hoard',fmt(b.hoard||0),(b.hoard||0)/Math.max(1,...S.beasts.map(x=>x.hoard||0)))}${bar('Age',age+' yrs',age/b.life)}</div>
+      ${legendSlot('b'+b.id)}
       <h4 class="h">Chronicle</h4>${historyFor(byRef('b'+b.id))}`;
   }else if(sel.t==='g'){
     const p=S.greats.find(q=>q.id===sel.id);if(!p)return closeDetail();const r=S.realms[p.realm];const d=catDom(GREAT[p.kind].ico);
     el.innerHTML=head(emblem(catIcon(GREAT[p.kind].ico),d),p.name,`${GREAT[p.kind].n} of ${r.name}`,`born in ${p.home}`,p.alive?'':tag('died '+(p.died||'?'),'grey'),'')+
       `${p.works.length?`<h4 class="h">Works</h4><ul class="mini">${p.works.map(w=>`<li><span style="font-style:italic">${capF(w.n)}</span><span>${w.y}</span></li>`).join('')}</ul>`:''}
+      ${legendSlot('g'+p.id)}
       <h4 class="h">Chronicle</h4>${historyFor(byRef('g'+p.id))}`;
+  }else if(sel.t==='m'){
+    const m=S.marks.find(q=>q.id===sel.id);if(!m)return closeDetail();locate=[m.x,m.y,3.2];
+    const M=MARK[m.k],o=S.owner[m.y*W+m.x],R=o>=0?S.realms[o]:null,dom=MARK_DOM[m.k];
+    const state=m.dead?tag(m.k==='tree'?'burned '+m.dead:'lost','grey'):m.erupt>S.year?tag('erupting','war'):'';
+    const where=R?`in the lands of ${rnB(R)}`:m.k==='whirl'?'out on the open sea':'in the wild country';
+    const lastFire=m.k==='volcano'?S.log.filter(e=>e.c==='eruption'&&e.r.includes('m'+m.id)).pop():null;
+    el.innerHTML=head(emblem(M.ico,dom),capF(m.name),M.n,where,state,M.d)+
+      `<div class="facts" style="margin-top:16px">${fact('Known since',m.born?'anno '+m.born:'before the first fires')}${fact('Land',BIOME[G.biome[m.y*W+m.x]].n)}${m.k==='elder'?fact('Raised by',capF(S.elders||'the vanished'))+fact('Vaults opened',(m.delved||0)+' of 3'):''}${m.k==='volcano'?fact('Last woke',lastFire?'anno '+lastFire.y:'never, in living memory'):''}</div>
+      ${legendSlot('m'+m.id)}
+      <h4 class="h">Chronicle</h4>${historyFor(byRef('m'+m.id))}`;
   }else if(sel.t==='ruin'){
     const ru=S.ruins.find(q=>q.id===sel.id);if(!ru)return closeDetail();locate=[ru.x,ru.y,3];
     el.innerHTML=head(emblem('building-arch','death'),'Ruins of '+ru.name,'',null,'',`Founded ${ru.founded}, destroyed ${ru.year}. At its height ${fmt(ru.peak)} lived here.${ru.w.length?' Once home to '+ru.w.join(' and ')+'.':''}`)+`<h4 class="h">Chronicle</h4>${historyFor(byRef('s'+ru.sid))}`;
@@ -343,7 +360,7 @@ function select(s,push=true){
   renderDetail();syncThreadBtn();$('#detail').scrollTop=0;if(mode==='diplomacy')renderLegend();
 }
 function closeDetail(){if(navStack.length){sel=navStack.pop();dirtyPol=true;renderDetail();return}sel=null;dirtyPol=true;$('#view-detail').hidden=true;$('#view-'+tab).hidden=false;renderCurrent()}
-function selectRef(ref){if(!ref)return;const t=ref[0],id=+ref.slice(1);if('rsbgwa'.includes(t))select({t,id})}
+function selectRef(ref){if(!ref)return;const t=ref[0],id=+ref.slice(1);if('rsbgwam'.includes(t))select({t,id})}
 function renderCurrent(){if(sel){renderDetail();return}if(tab==='realms')renderRealms();else if(tab==='figures')renderFigures();else if(tab==='fate')renderFate();else if(tab==='ages')renderAges();else if(tab==='almanac')renderAlmanac()}
 function toggleSide(force){sideOpen=force??!sideOpen;$('#app').classList.toggle('side-closed',!sideOpen);$('#sideUse').setAttribute('href',sideOpen?'#i-layout-sidebar-right-collapse':'#i-layout-sidebar-right-expand');setTimeout(()=>{sizeChart();chartDirty=true},520)}
 $('#backBtn').addEventListener('click',closeDetail);
@@ -390,7 +407,8 @@ function runSearch(q){
   for(const p of S.greats)if(m(p.name))add('People',catIcon(GREAT[p.kind].ico),catDom(GREAT[p.kind].ico),p.name,`${GREAT[p.kind].n.toLowerCase()} of ${S.realms[p.realm].name}`,'g'+p.id,p.alive?1:0);
   for(const b of S.beasts)if(m(b.name))add('Beasts',catIcon(b.kind),'monster',b.name,b.alive?`${b.kind}, abroad`:'gone','b'+b.id,b.alive?1:0);
   for(const w of S.wars)if(m(w.name))add('Wars','swords','war',w.name,`since ${w.start}`,'w'+w.id,1);
-  const grps=['Realms','Settlements','Wars','People','Beasts'];palItems=[];let html='';
+  for(const k of S.marks||[])if(m(k.name))add('Marvels',MARK[k.k].ico,MARK_DOM[k.k],capF(k.name),MARK[k.k].n.toLowerCase(),'m'+k.id,k.dead?0:1);
+  const grps=['Realms','Settlements','Wars','People','Beasts','Marvels'];palItems=[];let html='';
   for(const g of grps){const items=out.filter(o=>o.grp===g).sort((a,b)=>b.score-a.score).slice(0,q?8:4);if(!items.length)continue;html+=`<div class="idx-grp">${g}</div>`;
     for(const it of items){palItems.push(it);html+=`<button type="button" class="idx-item" data-i="${palItems.length-1}">${icd(it.icon,it.d)}<span><span class="nm">${it.nm}</span><br><span class="sub">${it.sub}</span></span></button>`}}
   $('#palRes').innerHTML=html||'<div class="empty" style="padding:16px 4px">No entry of that name.</div>';palSel=0;markPal();
@@ -424,6 +442,7 @@ function thingAt(c){
   for(const b of S.beasts)if(b.alive)consider('b',b.id,b.x,b.y,b);
   if(best)return best;
   for(const t of S.sets)consider('s',t.id,t.x,t.y,t);if(best)return best;
+  bd=Math.max(t2,(20/s)**2);for(const m of S.marks)if(mode!=='density')consider('m',m.id,m.x,m.y-(m.k==='whirl'?0:.4*14/s),m);if(best)return best;bd=t2;
   bd=Math.min(t2,1);for(const r of S.ruins)consider('ruin',r.id,r.x,r.y,r);if(best)return best;
   const o=S.owner[c.cell];if(o>=0)return{t:'r',id:o,o:S.realms[o]};
   return null;
@@ -436,6 +455,7 @@ function showTip(mx,my){
     h=`<span class="hc-ico">${bannerSVG(r,20)}</span><b>${t.name}</b><span class="k">${kind(t.pop).toLowerCase()} of ${fmt(t.pop)} souls, ${r.name}</span><span>${r.cap===t.id?tag('seat','gold'):''}${t.b.walls?tag('walled','blue'):''}${t.w.length?tag('wonder','line gold'):''}${sick?tag('plague','violet'):''}${t.food<.05?tag('hungry','war'):''}</span>`}
   else if(th&&th.t==='a'){const a=th.o,r=S.realms[a.realm],t=X.byId.get(a.target);h=`<span class="hc-ico">${bannerSVG(r,20)}</span><b>${capF(a.name)}</b><span class="k">${fmt(a.size)} soldiers of ${r.name}</span><span class="k">${a.state==='siege'?`besieging ${t?t.name:''}, ${Math.round(a.siege*100)}%`:a.state==='retreat'?'in retreat':t?`marching on ${t.name}`:'holding'}</span>`}
   else if(th&&th.t==='b')h=`${hc(catIcon(th.o.kind),'monster')}<b>${th.o.name}</b><span class="k">${th.o.kind}, first seen in ${th.o.born}</span>`;
+  else if(th&&th.t==='m'){const m=th.o;h=`${hc(MARK[m.k].ico,MARK_DOM[m.k])}<b>${capF(m.name)}</b><span class="k">${MARK[m.k].n.toLowerCase()}${m.dead?', burned in '+m.dead:m.erupt>S.year?', erupting':''}</span>`}
   else if(th&&th.t==='ruin')h=`${hc('building-arch','death')}<b>Ruins of ${th.o.name}</b><span class="k">destroyed in ${th.o.year}</span>`;
   else if(o>=0){const r=S.realms[o];h=`<span class="hc-ico">${bannerSVG(r,20)}</span><b>${r.name}</b><span class="k">${BIOME[b].n}${G.river[c.cell]?', river':''}${G.res[c.cell]?', '+RES[G.res[c.cell]].n.toLowerCase():''}${S.farm[c.cell]?', fields':''}</span><span>${r.overlord!=null?tag('vassal','violet'):''}${X.atWar.has(r.id)?tag('at war','war'):''}${X.scar[c.cell]<1?tag('blighted','violet'):''}</span>`}
   else h=`${hc(isLand(b)?'mountain':'ship',isLand(b)?'nature':'knowledge')}<b>${BIOME[b].n}</b><span class="k">${isLand(b)?'unclaimed wilds':'open water'}${G.res[c.cell]?', '+RES[G.res[c.cell]].n.toLowerCase():''}</span>`;

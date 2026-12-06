@@ -20,7 +20,7 @@ function log(imp,cat,text,refs,x,y,extra){
   S.log.push(e);if(S.log.length>1400)S.log.splice(0,S.log.length-1400);
   if(imp>=2){S.legends.push(e);if(S.legends.length>500)S.legends.splice(0,S.legends.length-500)}
   fresh.push(e);threadNote(e);
-  if(x!=null&&!X.silent)fx.push(Object.assign({x,y,t:performance.now(),c:cat,imp},extra||{}));
+  if(x!=null&&!X.silent)fx.push(Object.assign({x,y,t:performance.now(),c:cat,imp,r:e.r},X.beastFx||{},extra||{}));
 }
 const Q=.25; // a season's share of a yearly chance
 
@@ -28,6 +28,7 @@ const Q=.25; // a season's share of a yearly chance
 function realmColor(id){const hex=BANNER_INKS[(id*7+(S.seed%5))%BANNER_INKS.length];const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));return{css:hex,rgb}}
 function makeMotto(race){const w=shuffle(MOTTO_WORDS[race].slice()).slice(0,3);return w.join('. ')+'.'}
 function hsl2rgb(h,s,l){const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1));return[Math.round(f(0)*255),Math.round(f(8)*255),Math.round(f(4)*255)]}
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function realmName(r){return r.custom||GOV[r.race][r.tier][r.tmpl%GOV[r.race][r.tier].length].replace('{c}',r.core)}
 function makeRealm(race,o={}){
   const id=S.realms.length,c=realmColor(id);
@@ -120,7 +121,7 @@ function stepSeason(){
   if(S.season===2)harvest();
   if(S.season===3)yearEnd();
   agg();beastStep();heroStep();events();
-  threadStep();if(S.season===3)fateYear();
+  loreSeason();threadStep();if(S.season===3)fateYear();
   if(S.season===3&&S.year%5===0){recordHist();buildNetworks()}
   dirtyPol=true;
 }
@@ -139,7 +140,7 @@ function growSeason(){
     const r=S.realms[s.realm],R=RACES[r.race];let lf=0;
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const x=s.x+dx,y=s.y+dy;if(x<0||y<0||x>=W||y>=H)continue;const i=y*W+x;if(S.owner[i]===s.realm||S.owner[i]<0)lf+=G.fert[i]*X.scar[i]*(S.farm[i]?1.3:1)}
     lf/=25;
-    const cap=(500+lf*15000)*R.grow*(1+r.k.agri*.07)*(r.cap===s.id?1.45:1)*(r.golden>S.year?1.15:1)*(s.port?1.1:1)*tenet(r,'grow',1)+s.w.length*2500+(X.tradeCity&&X.tradeCity.get(s.id)||0)*1500+(s.b.market?1500:0)+(s.b.granary?400:0);
+    const cap=(500+lf*15000)*R.grow*(1+r.k.agri*.07)*(r.cap===s.id?1.45:1)*(r.golden>S.year?1.15:1)*(s.port?1.1:1)*tenet(r,'grow',1)*LM('grow')+s.w.length*2500+(X.tradeCity&&X.tradeCity.get(s.id)||0)*1500+(s.b.market?1500:0)+(s.b.granary?400:0);
     let rate=.035*(1-s.pop/cap);if(X.atWar.has(r.id))rate-=.004;if(winter)rate-=.012;if(s.food<.05)rate-=.01;
     s.pop=Math.max(25,s.pop*(1+rate*GROW_SHARE[S.season]*4*.25+(rand()-.5)*.004));
   }
@@ -235,7 +236,7 @@ function foundSettlements(){
   X.explore=null;
 }
 function colonize(r,ports){
-  const from=pick(ports);let best=-1,bs=0;const range=50+r.k.sea*10;
+  const from=pick(ports);let best=-1,bs=0;const range=(50+r.k.sea*10)*LM('searange');
   for(let t=0;t<60;t++){const i=X.free.length?X.free[(rand()*X.free.length)|0]:-1;if(i<0)break;if(!G.coast[i]||S.owner[i]>=0)continue;
     const x=i%W,y=(i/W)|0,d=d2(x,y,from.x,from.y);if(d>range*range||d<12*12)continue;if(G.mass[i]===G.mass[from.cell]&&d<30*30)continue;if(tooClose(x,y,6))continue;
     const sc=RACES[r.race].habit[G.biome[i]]*G.fert[i]+(G.res[i]?.4:0)+rand()*.2;if(sc>bs){bs=sc;best=i}}
@@ -286,7 +287,7 @@ function buildNetworks(){
   const big=S.sets.filter(s=>s.pop>2500).sort((a,b)=>b.pop-a.pop).slice(0,70),cand=[];
   for(let i=0;i<big.length;i++)for(let j=i+1;j<big.length;j++){const a=big[i],b=big[j];if(a.realm===b.realm)continue;
     if(findWar(a.realm,b.realm))continue;const d=Math.sqrt(d2(a.x,a.y,b.x,b.y));
-    const ra=S.realms[a.realm],rb=S.realms[b.realm],range=60+Math.min(ra.k.sea,rb.k.sea)*10;
+    const ra=S.realms[a.realm],rb=S.realms[b.realm],range=(60+Math.min(ra.k.sea,rb.k.sea)*10)*LM('searange');
     const land=G.mass[a.cell]===G.mass[b.cell]&&d<34,sea=a.port&&b.port&&d<range;if(!land&&!sea)continue;
     if(!land&&S.bands.some(m=>m.kind==='pirate'&&d2(m.x,m.y,(a.x+b.x)/2,(a.y+b.y)/2)<150))continue;
     if(S.beasts.some(m=>m.alive&&m.kind==='serpent'&&!land&&d2(m.x,m.y,(a.x+b.x)/2,(a.y+b.y)/2)<200))continue;
@@ -330,14 +331,14 @@ function diplomacySeason(){
     }else if(campaign&&!S.allies[key]&&rel<-25){
       const pa=bloc(A),pb=bloc(B2);const atkA=aggr(A)*pa>=aggr(B2)*pb;
       const att=atkA?A:B2,def=atkA?B2:A,ratio=clamp((atkA?pa:pb)/((atkA?pb:pa)+1),.3,3);
-      if(chance((.006+(-rel-25)*.0009)*aggr(att)*ratio*.8))declareWar(att,def);
+      if(chance((.006+(-rel-25)*.0009)*aggr(att)*ratio*.8*LM('war')))declareWar(att,def);
     }
   }
 }
 
 /* ---------- war ---------- */
 function warName(att,def){
-  let base=chance(.5)?`The War of ${pick(WAR_N)}`:`The ${att.core}–${def.core} War`;
+  let base=warTitle(att,def);
   const c=S.wn[base]=(S.wn[base]||0)+1;
   if(c>1)base=base.replace('The ',`The ${ORD[c]||c+'th'} `);
   return base;
@@ -384,7 +385,7 @@ function armiesStep(){
     if(!S.armies.includes(a))continue;
     const r=S.realms[a.realm];const foes=new Set(enemiesOf(r.id));
     const own=S.owner[clamp(Math.round(a.y),0,H-1)*W+clamp(Math.round(a.x),0,W-1)]===r.id;
-    if(winter){a.size*=own?.97:.93;a.morale=Math.min(1,a.morale+.05);if(a.size<120){disband(a,'melted away in the winter snows');continue}if(a.state==='siege')siegeTick(a,r,.5);continue}
+    if(winter){a.size*=Math.pow(own?.97:.93,LM('frost'));a.morale=Math.min(1,a.morale+.05);if(a.size<120){disband(a,'melted away in the winter snows');continue}if(a.state==='siege')siegeTick(a,r,.5);continue}
     if(own){a.size=Math.min(a.max,a.size+a.max*.06);a.morale=Math.min(1,a.morale+.1)}
     let foeA=null,fd=1e9;for(const b of S.armies){if(!foes.has(b.realm))continue;const d=d2(a.x,a.y,b.x,b.y);if(d<fd){fd=d;foeA=b}}
     if(foeA&&fd<=2.2*2.2){fieldBattle(a,foeA);continue}
@@ -418,7 +419,8 @@ function fieldBattle(a,b){
   const place=nearS?`${nearS.name} ${pick(['Fields','Ford','Hill','Gate','Bridge','Marsh','Heights','Crossing','Moor','Pass'])}`:`the ${BIOME[G.biome[clamp(Math.round(a.y),0,H-1)*W+clamp(Math.round(a.x),0,W-1)]].n}`;
   const dead=lw+ll,gen=win.gen?S.greats.find(q=>q.id===win.gen):null;
   record('battle',dead,`the Battle of ${place}`);
-  log(dead>4000?2:1,'battle',`At the Battle of ${place}, ${win.name} of ${rn(Rw)}${gen?`, led by ${gn(gen)},`:''} ${ratio>2?'shattered':'defeated'} ${lose.name} of ${rn(Rl)}. ${fmtDead(dead)} fell.`,['r'+Rw.id,'r'+Rl.id,w&&'w'+w.id,gen&&'g'+gen.id],(a.x+b.x)/2,(a.y+b.y)/2);
+  S.fields.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,yr:S.year,n:place,d:Math.round(dead)});if(S.fields.length>70)S.fields.shift();
+  log(dead>4000?2:1,'battle',`At the Battle of ${place}, ${win.name} of ${rn(Rw)}${gen?`, led by ${gn(gen)},`:''} ${ratio>2?'shattered':'defeated'} ${lose.name} of ${rn(Rl)}. ${fmtDead(dead)} fell.`,['r'+Rw.id,'r'+Rl.id,w&&'w'+w.id,gen&&'g'+gen.id],(a.x+b.x)/2,(a.y+b.y)/2,{win:Rw.id,lose:Rl.id,dead});
   if(lose.size<150||(lose.morale<=.3&&lose.size<lose.max*.2))disband(lose,'was destroyed');
   if(chance(.03)&&ageOf(Rl)>16)succession(Rl,'fell in battle');
 }
@@ -441,7 +443,7 @@ function captureSettlement(s,Wn,L,siege){
     s.realm=Wn.id;s.pop*=.85;S.owner[s.cell]=Wn.id;s.unrest=Math.min(1,s.unrest+.4);const loot=L.gold*.15;L.gold-=loot;Wn.gold+=loot;
     if(s.b.walls&&chance(.4))delete s.b.walls;
     for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const x=s.x+dx,y=s.y+dy;if(x<0||y<0||x>=W||y>=H||dx*dx+dy*dy>9)continue;const j=y*W+x;if(S.owner[j]===L.id&&!X.at.get(j))S.owner[j]=Wn.id}
-    log(wasCap||s.pop>6000?2:1,siege?'siege':'capture',wasCap?`${sn(s)}, seat of ${rn(L)}, fell to ${rn(Wn)}${siege?` after a siege of ${siege} season${siege>1?'s':''}`:''}.`:`${rn(Wn)} took ${sn(s)} from ${rn(L)}${siege?` after a siege of ${siege} season${siege>1?'s':''}`:''}.`,['r'+Wn.id,'r'+L.id,'s'+s.id],s.x,s.y);
+    log(wasCap||s.pop>6000?2:1,siege?'siege':'capture',wasCap?`${sn(s)}, seat of ${rn(L)}, fell to ${rn(Wn)}${siege?` after a siege of ${siege} season${siege>1?'s':''}`:''}.`:`${rn(Wn)} took ${sn(s)} from ${rn(L)}${siege?` after a siege of ${siege} season${siege>1?'s':''}`:''}.`,['r'+Wn.id,'r'+L.id,'s'+s.id],s.x,s.y,{realm:Wn.id});
   }
   if(wasCap&&!razed)relocateCapital(L);
   if(L.alive&&!S.sets.some(t=>t.realm===L.id))killRealm(L,Wn);
@@ -634,11 +636,11 @@ function knowledge(){
 }
 
 /* ---------- faith ---------- */
-function newFaith(origin,parent){
+function newFaith(origin,parent,given0){
   const id=S.faiths.length,h=(id*97.3+S.seed%180+40)%360;
   const tenets=parent?[parent.tenets[0]]:[];while(tenets.length<2){const t=pick(TENET_KEYS);if(!tenets.includes(t))tenets.push(t)}
   const base=parent?parent.name.replace(/^(Reformed|Orthodox|True|Purified|Old) /,''):null;
-  const name=parent?`${pick(['Reformed','Orthodox','True','Purified','Old'])} ${base}`:pick(F_P).replace('{x}',pick(F_A)+' '+pick(F_B));
+  const name=given0||(parent?`${pick(['Reformed','Orthodox','True','Purified','Old'])} ${base}`:faithTitle(origin));
   const f={id,name,founded:S.year,origin:origin?origin.name:null,site:origin?origin.id:null,css:`hsl(${h.toFixed(1)} 55% 58%)`,rgb:hsl2rgb(h,.55,.58),ext:null,tenets,parent:parent?parent.id:null};
   S.faiths.push(f);return f;
 }
@@ -654,9 +656,9 @@ function faithYear(){
 
 /* ---------- plague ---------- */
 function plagueStep(){
-  if(S.sets.length>10&&chance(.012*Q)){
+  if(S.sets.length>10&&chance(.012*Q*LM('plague'))){
     const o=wpick(S.sets,s=>s.immune>S.year?0:s.pop*(1+((X.tradeCity&&X.tradeCity.get(s.id))||0)));
-    if(o&&!(o.immune>S.year)){const p={id:S.nid++,name:`the ${pick(PL_A)} ${pick(PL_B)}`,born:S.year,act:{[o.id]:S.tick},dead:0,sev:.025+rand()*.05,inf:.6+rand()*.6,cities:1};S.plagues.push(p);o.immune=S.year+40;
+    if(o&&!(o.immune>S.year)){const p={id:S.nid++,name:plagueTitle(o),born:S.year,act:{[o.id]:S.tick},dead:0,sev:.025+rand()*.05,inf:.6+rand()*.6,cities:1};S.plagues.push(p);o.immune=S.year+40;
       log(2,'plague',`${capF(p.name)} broke out in ${sn(o)}.`,['s'+o.id,'r'+o.realm],o.x,o.y)}}
   const links=new Map();const add=(a,b)=>{if(!links.has(a))links.set(a,[]);links.get(a).push(b)};
   for(const t of X.routes||[]){add(t.a,t.b);add(t.b,t.a)}for(const[a,b]of X.roads||[]){add(a,b);add(b,a)}
@@ -677,11 +679,11 @@ function plagueStep(){
 function bandsStep(){
   if(S.bands.length<6&&S.year>20){
     if(chance(.05*Q)){const poor=S.realms.filter(r=>r.alive&&r.stab<40&&setsOf(r.id).length>=2);const r=poor.length?pick(poor):null;
-      const cells=r?X.byR[r.id]:X.free;if(cells&&cells.length){const i=pick(cells);const used=new Set(S.bands.map(b=>b.name));const nm=pick(BANDIT_N.filter(n=>!used.has(n)))||'the Nameless';
+      const cells=r?X.byR[r.id]:X.free;if(cells&&cells.length){const i=pick(cells);const used=new Set(S.bands.map(b=>b.name));const nm=outlawTitle('bandit',r&&r.race);
         const b={id:S.nid++,kind:'bandit',name:nm,x:i%W,y:(i/W)|0,size:ri(60,300),born:S.year,loot:0,life:ri(5,30)};S.bands.push(b);
         log(1,'bandit',`Outlaws calling themselves ${b.name} took to the roads ${near(b.x,b.y)}.`,[r&&'r'+r.id],b.x,b.y)}}
-    if((X.routes||[]).filter(t=>t.sea).length>4&&chance(.035*Q)){let i=-1;for(let t=0;t<200;t++){const j=(rand()*N)|0;if(!isLand(G.biome[j])&&G.seaDist[j]>=1&&G.seaDist[j]<=4){i=j;break}}
-      if(i>=0){const used=new Set(S.bands.map(b=>b.name));const nm=pick(PIRATE_N.filter(n=>!used.has(n)))||'the Sea Dogs';const b={id:S.nid++,kind:'pirate',name:nm,x:i%W,y:(i/W)|0,size:ri(80,350),born:S.year,loot:0,life:ri(5,25)};S.bands.push(b);
+    if((X.routes||[]).filter(t=>t.sea).length>4&&chance(.035*Q*LM('pirate'))){let i=-1;for(let t=0;t<200;t++){const j=(rand()*N)|0;if(!isLand(G.biome[j])&&G.seaDist[j]>=1&&G.seaDist[j]<=4){i=j;break}}
+      if(i>=0){const used=new Set(S.bands.map(b=>b.name));const nm=outlawTitle('pirate');const b={id:S.nid++,kind:'pirate',name:nm,x:i%W,y:(i/W)|0,size:ri(80,350),born:S.year,loot:0,life:ri(5,25)};S.bands.push(b);
         log(1,'pirate',`Pirates flying the colours of ${b.name} began to prey on shipping ${near(b.x,b.y)}.`,[],b.x,b.y)}}
   }
   for(const b of S.bands.slice()){
@@ -702,10 +704,11 @@ function bandsStep(){
 function spawnBeast(o={}){
   const roll=rand();let kind,cell=-1,name,ruin=null;
   const wild=c=>!tooClose(c%W,(c/W)|0,9);
-  if(o.kind){kind=o.kind;cell=o.cell}
-  else if(roll<.2&&S.ruins.length){kind='lich';ruin=pick(S.ruins);cell=ruin.y*W+ruin.x}
-  else if(roll<.34){kind='serpent';for(let t=0;t<400;t++){const i=(rand()*N)|0;if(!isLand(G.biome[i])&&G.seaDist[i]>=2&&G.seaDist[i]<=6){cell=i;break}}}
-  else{kind=roll<.76?'dragon':'giant';const want=kind==='dragon'?[B.MOUNTAIN,B.PEAK]:[B.HILLS,B.MOUNTAIN];
+  const wl=S.ruins.length?.2:0,ws=.14*LM('serpent'),wd=.42*LM('dragon'),wg=.24,tot=wl+ws+wd+wg,rr=roll*tot;
+  if(o.kind){kind=o.kind;cell=o.cell;ruin=o.ruin||null}
+  else if(rr<wl){kind='lich';ruin=pick(S.ruins);cell=ruin.y*W+ruin.x}
+  else if(rr<wl+ws){kind='serpent';for(let t=0;t<400;t++){const i=(rand()*N)|0;if(!isLand(G.biome[i])&&G.seaDist[i]>=2&&G.seaDist[i]<=6){cell=i;break}}}
+  else{kind=rr<wl+ws+wd?'dragon':'giant';const want=kind==='dragon'?[B.MOUNTAIN,B.PEAK]:[B.HILLS,B.MOUNTAIN];
     for(let t=0;t<300;t++){const i=(rand()*N)|0;if(want.includes(G.biome[i])&&wild(i)){cell=i;break}}}
   if(cell<0)return;
   const x=cell%W,y=(cell/W)|0;
@@ -713,23 +716,27 @@ function spawnBeast(o={}){
   else if(kind==='giant')name=given('orc',false)+' the '+pick(['Stone-Giant','Frost-Giant','Hill-King','Cyclops','Mountain-Shaker']);
   else if(kind==='serpent')name=cap1(pick(['Leviath','Thal','Mor','Ugl','Kra','Ny','Hy'])+pick(['assa','oth','ugor','ken','dris','yra']))+' the '+pick(['Deep-Coil','Ship-Breaker','Drowner','Sea-Wyrm','Abyssal']);
   else name=`Lich ${given('human',chance(.4))} of ${ruin.name}`;
+  if(o.name)name=o.name;
   const b={id:S.nid++,kind,name,x,y,born:S.year,life:kind==='dragon'?ri(300,800):kind==='giant'?ri(60,180):kind==='serpent'?ri(100,400):ri(150,600),power:kind==='dragon'?ri(8,12):kind==='lich'?ri(6,10):kind==='serpent'?ri(6,9):ri(4,7),alive:true,kills:0,hoard:0};
   S.beasts.push(b);if(S.beasts.length>50)S.beasts.splice(0,S.beasts.findIndex(q=>!q.alive)+1||1);
   const msg=kind==='dragon'?`${bn(b)} awoke in the mountains ${near(x,y)}.`:kind==='giant'?`${bn(b)} came down from the high country ${near(x,y)}.`:kind==='serpent'?`Sailors spoke in terror of ${bn(b)}, risen from the deep ${near(x,y)}.`:`In the ruins of ${ruin.name}, ${bn(b)} rose from the grave.`;
-  log(2,kind,msg,['b'+b.id],x,y);
+  if(!o.quiet)log(2,kind,msg,['b'+b.id],x,y);
+  return b;
 }
 function beastStep(){
   const alive=S.beasts.filter(b=>b.alive);
   const wild=X.free.length/G.land;
-  if(alive.length<3*(S.cfg&&S.cfg.monsters||1)&&S.year>30&&chance(.012*Q*(.4+wild*2)*(S.cfg&&S.cfg.monsters||1)))spawnBeast();
+  if(alive.length<3*(S.cfg&&S.cfg.monsters||1)*LM('beastcap')&&S.year>30&&chance(.012*Q*(.4+wild*2)*(S.cfg&&S.cfg.monsters||1)*LM('beast')))spawnBeast();
   for(const b of alive){
     if(S.year-b.born>b.life){b.alive=false;log(1,b.kind,b.kind==='lich'?`The unlife of ${bn(b)} guttered out at last.`:`${bn(b)} was never seen again. Some say it sleeps still.`,['b'+b.id]);continue}
     if(chance(.2*Q)){
       let t=S.sets.filter(s=>d2(s.x,s.y,b.x,b.y)<256);if(b.kind==='serpent')t=t.filter(s=>s.port);if(!t.length)continue;
       const s=wpick(t,s=>Math.sqrt(s.pop)/(1+Math.sqrt(d2(s.x,s.y,b.x,b.y))));
       const loss=s.pop*(.05+rand()*.2)/(s.b.walls?1.6:1);b.kills+=loss;const r=S.realms[s.realm];if(b.kind==='dragon'){const g=r.gold*.1;r.gold-=g;b.hoard+=g}
+      X.beastFx={beast:b.id,fx0:b.x,fy0:b.y};
       if(s.pop<450||chance(.04)){destroySettlement(s,b.kind==='dragon'?`was burned to ash by ${bn(b)}`:b.kind==='lich'?`was emptied by the dead servants of ${bn(b)}`:b.kind==='serpent'?`was dragged beneath the waves by ${bn(b)}`:`was crushed to rubble by ${bn(b)}`,['b'+b.id],b.kind);}
       else{s.pop-=loss;log(1,b.kind,`${bn(b)} fell upon ${sn(s)}. ${fmtDead(loss)} perished.`,['b'+b.id,'s'+s.id,'r'+s.realm],s.x,s.y)}
+      X.beastFx=null;
     }
     if(b.kind!=='lich'&&chance(.04*Q)){for(let t=0;t<60;t++){const x=clamp(b.x+ri(-15,15),0,W-1),y=clamp(b.y+ri(-15,15),0,H-1),i=y*W+x,bb=G.biome[i];
       if(b.kind==='serpent'?(!isLand(bb)&&G.seaDist[i]>=1&&G.seaDist[i]<=7):(bb===B.MOUNTAIN||bb===B.PEAK||bb===B.HILLS)){b.x=x;b.y=y;break}}}
@@ -738,7 +745,7 @@ function beastStep(){
 const EPITHET={dragon:'Dragonsbane',lich:'the Lightbringer',giant:'Giantfeller',serpent:'the Wave-Rider'};
 function heroStep(){
   const beasts=S.beasts.filter(b=>b.alive),heroes=S.heroes.filter(h=>h.alive);
-  if(heroes.length<6&&S.sets.length&&chance((.012+beasts.length*.025)*Q)){
+  if(heroes.length<6&&S.sets.length&&chance((.012+beasts.length*.025)*Q*LM('hero'))){
     const s=beasts.length?wpick(S.sets,s=>1/(1+Math.min(...beasts.map(b=>d2(s.x,s.y,b.x,b.y))))):pick(S.sets);
     const r=S.realms[s.realm],f=chance(.4);
     const h={id:S.nid++,name:given(r.race,f),f,race:r.race,realm:r.id,home:s.name,hx:s.x,hy:s.y,born:S.year-ri(16,24),alive:true,ep:null,deeds:0};
@@ -750,7 +757,7 @@ function heroStep(){
     if(age>55+rand()*25&&chance(.15*Q)){h.alive=false;if(h.ep||h.deeds>2)log(1,'death',`${hn(h)} died, and was mourned across ${S.realms[h.realm].alive?rn(S.realms[h.realm]):'the land'}.`,['r'+h.realm]);continue}
     const live=S.beasts.filter(b=>b.alive);if(!live.length||!chance(.2*Q))continue;
     const b=live.reduce((a,c)=>d2(c.x,c.y,h.hx,h.hy)<d2(a.x,a.y,h.hx,h.hy)?c:a);if(d2(b.x,b.y,h.hx,h.hy)>1225)continue;
-    if(chance(clamp(.3+h.deeds*.06-b.power*.012,.08,.7))){
+    if(chance(clamp((.3+h.deeds*.06-b.power*.012)*LM('slay'),.08,.8))){
       b.alive=false;b.slain=S.year;h.ep=h.ep||EPITHET[b.kind];h.deeds+=3;
       const R=S.realms[h.realm];if(R.alive){R.stab=Math.min(100,R.stab+12);R.gold+=b.kills/20+b.hoard}
       log(2,'slay',`${hn(h)} slew ${bn(b)}, ending ${S.year-b.born} years of terror${b.hoard>100?` and carrying home a hoard of ${fmt(b.hoard)} crowns`:''}.`,['b'+b.id,'r'+h.realm],b.x,b.y);
@@ -762,7 +769,7 @@ function greatStep(){
   if(alive.length<12){for(const r of S.realms){if(!r.alive)continue;const ss=setsOf(r.id);if(ss.length<2)continue;
     if(!chance(.0035*(1+techOf(r)*.25)*Math.min(3,ss.length/4)*(r.golden>S.year?2:1)*(ss.some(s=>s.b.university)?1.6:1)))continue;
     const kinds=['scholar','artist','general','explorer','mage'];
-    const k=wpick(kinds,k=>k==='general'?(X.atWar.has(r.id)?3:.6):k==='mage'?(r.k.arcane>=3?1.4:.3)*(S.cfg&&S.cfg.magic||1):k==='explorer'?(ss.some(s=>s.port)?1:0):1.2);
+    const k=wpick(kinds,k=>k==='general'?(X.atWar.has(r.id)?3:.6):k==='mage'?(r.k.arcane>=3?1.4:.3)*(S.cfg&&S.cfg.magic||1)*LM('mage'):k==='explorer'?(ss.some(s=>s.port)?1:0):1.2);
     const s=wpick(ss,s=>s.pop),f=chance(.45);
     const p={id:S.nid++,kind:k,name:given(r.race,f),f,realm:r.id,home:s.name,born:S.year-ri(18,30),alive:true,works:[],deeds:0,race:r.race};
     S.greats.push(p);if(S.greats.length>100)S.greats.splice(0,S.greats.findIndex(q=>!q.alive)+1||1);
@@ -778,7 +785,7 @@ function greatStep(){
     if(p.kind==='explorer'&&chance(.08)){X.explore=p.realm;p.deeds++;if(chance(.5))log(1,'explorer',`${gn(p)} returned with charts of distant shores, and ships of ${rn(r)} followed.`,['g'+p.id,'r'+p.realm])}
     if(p.kind==='mage'&&chance(.012)){
       const s=X.byId.get(r.cap)||setsOf(r.id)[0];if(!s)continue;
-      if(chance(.45)){const rad=ri(3,6);const cx=clamp(s.x+ri(-8,8),0,W-1),cy=clamp(s.y+ri(-8,8),0,H-1);S.scars.push({kind:'blight',x:cx,y:cy,r:rad,until:S.year+ri(60,160),cause:p.name});
+      if(chance(Math.min(.8,.45*LM('blight')))){const rad=ri(3,6);const cx=clamp(s.x+ri(-8,8),0,W-1),cy=clamp(s.y+ri(-8,8),0,H-1);S.scars.push({kind:'blight',x:cx,y:cy,r:rad,until:S.year+ri(60,160),cause:p.name});
         let dead=0;for(const t of S.sets.slice())if(d2(t.x,t.y,cx,cy)<=rad*rad){if(t.pop<800){dead+=t.pop;destroySettlement(t,`was unmade by wild magic`,['g'+p.id],'blight')}else{dead+=t.pop*.4;t.pop*=.6}}
         p.alive=false;p.died=S.year;
         log(2,'blight',`An experiment of the Archmage ${gn(p)} went terribly wrong. A blight of wild magic scarred the land ${near(cx,cy)}${dead>0?` and ${fmtDead(dead)} perished`:''}.`,['g'+p.id,'r'+p.realm],cx,cy);}
@@ -792,9 +799,9 @@ function events(){
   const alive=S.realms.filter(r=>r.alive);
   if(S.season===3)warsWinter();
   if(S.season===1)for(const s of S.sets){if(s.pop>12000&&s.w.length<2){const r=S.realms[s.realm];if(r.tier>=1&&r.gold>700&&r.income>25&&chance(.005*(1+techOf(r)*.25)*(hasT(r,'Builder')?3:1)*(r.golden>S.year?2:1))){
-    r.gold-=700;const n=`the ${pick(WON_A)} ${pick(WON_B)}`;s.w.push({n,y:S.year});log(2,'wonder',`Builders of ${rn(r)} completed ${n} in ${sn(s)}.`,['r'+r.id,'s'+s.id],s.x,s.y)}}}
+    r.gold-=700;const n=wonderTitle(r);s.w.push({n,y:S.year});log(2,'wonder',`Builders of ${rn(r)} completed ${n} in ${sn(s)}.`,['r'+r.id,'s'+s.id],s.x,s.y)}}}
   const living=new Set(alive.map(r=>r.faith));
-  if(S.sets.length&&chance((.005+(living.size<3?.012:0))*Q)){
+  if(S.sets.length&&chance((.005+(living.size<3?.012:0))*Q*LM('prophet'))){
     const s=pick(S.sets),r=S.realms[s.realm],f=newFaith(s);
     if(chance(.55)||hasT(r,'Pious')){r.faith=f.id;log(2,'prophet',`A prophet in ${sn(s)} proclaimed the ${f.name}, a faith that ${TENETS[f.tenets[0]].d} and ${TENETS[f.tenets[1]].d}. ${rn(r)} embraced it.`,['s'+s.id,'r'+r.id],s.x,s.y)}
     else{r.stab-=8;log(2,'prophet',`A prophet in ${sn(s)} proclaimed the ${f.name}, and was cast out by ${rulerStr(r)}. The faith spread in secret.`,['s'+s.id,'r'+r.id],s.x,s.y);f.hidden=r.id}
@@ -802,11 +809,12 @@ function events(){
   for(const f of S.faiths){if(f.hidden!=null&&f.ext==null&&chance(.03*Q)){const r=S.realms[f.hidden];if(r.alive){r.faith=f.id;f.hidden=null;log(2,'faith',`The hidden ${f.name} won over ${rn(r)} at last.`,['r'+r.id])}}}
   if(chance(.6*Q)){for(const[k]of X.border){const a=S.realms[Math.floor(k/4096)],b=S.realms[k%4096];if(!a.alive||!b.alive||a.faith===b.faith)continue;
     const big=(X.cells[a.id]||0)>=(X.cells[b.id]||0)?a:b,small=big===a?b:a;
-    const p=(.006+(hasT(big,'Pious')?.02:0))*tenet(big,'conv',1)*(setsOf(big.id).some(s=>s.b.temple)?1.5:1);if(!chance(p))continue;
+    const p=(.006+(hasT(big,'Pious')?.02:0))*tenet(big,'conv',1)*(setsOf(big.id).some(s=>s.b.temple)?1.5:1)*LM('conv');if(!chance(p))continue;
     if((S.rel[rkey(a.id,b.id)]||0)<-20)continue;
     small.faith=big.faith;log(1,'faith',`${rn(small)} converted to the ${S.faiths[big.faith].name}, preached by missionaries from ${rn(big)}.`,['r'+small.id,'r'+big.id]);break}}
-  if(S.sets.length&&chance(.007*Q)){
-    const c=S.sets.filter(s=>G.nearMtn[s.cell]||G.river[s.cell]);if(c.length){const s=pick(c);const mtn=G.nearMtn[s.cell];
+  const qk=.0035*LM('quake'),fl=.0035*LM('flood');
+  if(S.sets.length&&chance((qk+fl)*Q)){
+    const wantM=rand()<qk/(qk+fl);const c=S.sets.filter(s=>wantM?G.nearMtn[s.cell]:G.river[s.cell]);if(c.length){const s=pick(c);const mtn=!!wantM;
       if(mtn&&chance(.4))S.scars.push({kind:'ash',x:s.x,y:s.y,r:ri(2,4),until:S.year+ri(25,70)});
       if(mtn&&s.pop<1500&&chance(.3))destroySettlement(s,pick(['was buried when the mountain above it erupted','was swallowed by a great earthquake']),[],'quake');
       else{const m=mtn?.45+rand()*.3:.75+rand()*.15,dead=s.pop*(1-m);s.pop*=m;if(!mtn&&s.food>0)s.food*=.5;log(1,mtn?'quake':'flood',mtn?`${pick(['An earthquake','A volcanic eruption'])} struck ${sn(s)}. ${fmtDead(dead)} died.`:`The river rose and flooded ${sn(s)}, drowning ${fmtDead(dead)} and rotting the stores.`,['s'+s.id,'r'+s.realm],s.x,s.y)}}
@@ -815,11 +823,11 @@ function events(){
     log(1,'fire',`A great fire swept through ${sn(s)}, killing ${fmtDead(dead)}${what}.`,['s'+s.id,'r'+s.realm],s.x,s.y)}}
   if(S.season===1&&chance(.04)){const r=alive.filter(x=>x.stab>60&&x.gold>800&&setsOf(x.id).length>=3);if(r.length){const R=pick(r),c=X.byId.get(R.cap);if(c){R.stab=Math.min(100,R.stab+3);R.gold-=150;
     log(0,chance(.5)?'festival':'tournament',`${rulerStr(R)} held ${pick(FESTIVALS)} in ${sn(c)}, and folk came from across ${rn(R)}.`,['r'+R.id,'s'+c.id])}}}
-  if(!(S.winter>S.year)&&S.year>60&&S.season===3&&chance(.0035)){S.winter=S.year+ri(4,12);log(2,'winter',`The sun dimmed and ${pick(['the Long Winter','the Fimbul Frost','the Grey Years','the Season of Ice'])} began. Snow fell in summer and harvests failed across ${S.name}.`,[])}
+  if(!(S.winter>S.year)&&S.year>60&&S.season===3&&chance(.0035*LM('winter'))){S.winter=S.year+ri(4,12);log(2,'winter',`The sun dimmed and ${pick(['the Long Winter','the Fimbul Frost','the Grey Years','the Season of Ice'])} began. Snow fell in summer and harvests failed across ${S.name}.`,[])}
   else if(S.winter&&S.winter<=S.year&&S.season===1){S.winter=0;log(1,'thaw',`The long winter broke at last, and the rivers ran free again.`,[])}
-  if(chance(.004*Q))log(1,'comet',`A comet with a ${pick(['green','crimson','silver','golden','violet'])} tail blazed across the sky for ${ri(9,40)} nights. Seers argued over its meaning.`,[]);
-  if(alive.length&&chance(.003*Q)){const r=pick(alive);log(0,'omen',`The sun went dark at midday. In ${rn(r)} it was taken as an omen.`,['r'+r.id])}
-  if(S.season===0&&S.year>80&&chance(.004)){const edge=X.free.filter(i=>{const x=i%W,y=(i/W)|0;return(x<25||x>W-25||y<18||y>H-18)&&!tooClose(x,y,10)});if(edge.length){const i=pick(edge);const where=near(i%W,(i/W)|0);
+  if(chance(.004*Q*LM('comet'))){const col=pick(['green','crimson','silver','golden','violet']);skyFx('comet',col);log(1,'comet',`A comet with a ${col} tail blazed across the sky for ${ri(9,40)} nights. Seers argued over its meaning.`,[])}
+  if(alive.length&&chance(.003*Q*LM('eclipse'))){const r=pick(alive);skyFx('eclipse');log(0,'omen',`The sun went dark at midday. In ${rn(r)} it was taken as an omen.`,['r'+r.id])}
+  if(S.season===0&&S.year>80&&chance(.004*LM('horde'))){const edge=X.free.filter(i=>{const x=i%W,y=(i/W)|0;return(x<25||x>W-25||y<18||y>H-18)&&!tooClose(x,y,10)});if(edge.length){const i=pick(edge);const where=near(i%W,(i/W)|0);
     const r=makeRealm('orc',{tier:0,k:{agri:0,metal:2,sea:0,arcane:0,letters:0},gold:1200});r.custom=`The ${r.core} Horde`;r.name=r.custom;const s=addSettlement(r,i,ri(1500,3000));r.cap=s.id;
     agg();const tgt=S.sets.filter(t=>t.realm!==r.id).sort((a,b)=>d2(a.x,a.y,s.x,s.y)-d2(b.x,b.y,s.x,s.y))[0];
     log(2,'army',`From the wastes ${where} came ${rn(r)}, a horde of riders numbering in the thousands.`,['r'+r.id],s.x,s.y);
@@ -862,13 +870,15 @@ function recordHist(){
 
 /* ---------- world creation & persistence ---------- */
 function newWorld(seed,cfg={}){
+  const dream=cfg.dream||null,laws=rollLaws(seed,dream&&dream.laws);TOPT.volc=laws.includes('ashen')?.22:.05;
   G=genTerrain(seed,cfg.land);labelMasses(G);
   S={v:3,seed,rng:(seed^0x5bd1e995)>>>0,tick:0,year:0,season:0,name:'',owner:new Int16Array(N).fill(-1),farm:new Uint8Array(N),realms:[],sets:[],ruins:[],beasts:[],heroes:[],greats:[],faiths:[],
     wars:[],armies:[],plagues:[],bands:[],allies:{},truce:{},rel:{},log:[],legends:[],hist:[],eras:[],scars:[],winter:0,nid:1,wn:{},raceFaith:{},tradeSeen:{},firsts:{},rec:{},saved:Date.now()};
-  S.cfg=cfg;S.name=cfg.name||worldName();X.names=new Set();X.routes=[];X.roads=[];
-  for(const r of RK)S.raceFaith[r]=newFaith(null).id;
-  newEra('The Age of '+pick(['Dawn','First Fires','Wandering','Awakening']));
-  agg();computeBorders();scarMul();
+  S.cfg=cfg;S.laws=laws;initLore(cfg);X.names=new Set();X.routes=[];X.roads=[];
+  S.name=cfg.name||(dream&&sanitizeName(dream.world,24))||worldName();
+  for(const r of RK){const fn=dream&&dream.peoples&&dream.peoples[r]&&sanitizeName(dream.peoples[r].faith,44).replace(/^the /i,'');S.raceFaith[r]=newFaith(null,null,fn||null).id}
+  newEra((dream&&sanitizeName(dream.age,40))||('The Age of '+pick(['Dawn','First Fires','Wandering','Awakening','Small Gods','Long Light','Embers','First Songs'])));
+  agg();computeBorders();scarMul();placeMarks(dream&&dream.landmarks);
   let made=0;
   const races=cfg.races&&cfg.races.length?cfg.races:RK,np=cfg.peoples||9;
   for(let k=0;k<np;k++){
@@ -878,6 +888,8 @@ function newWorld(seed,cfg={}){
     if(best<0)continue;const r=makeRealm(race);const s=addSettlement(r,best,ri(300,700));r.cap=s.id;made++;
   }
   log(2,'people',`The world of ${S.name} was young. ${made} peoples lit their first fires: ${S.realms.map(rn).join(', ')}.`,S.realms.map(r=>'r'+r.id));
+  for(const k of S.laws)log(1,'law',`${LAWS_W[k].n}. ${LAWS_W[k].d}`,[]);
+  if(dream&&Array.isArray(dream.legends))for(const t of dream.legends.slice(0,3))if(typeof t==='string'&&t.trim())log(1,'legend',esc(t.trim().slice(0,400)),[]);
   agg();computeBorders();recordHist();buildNetworks();farmDirty=true;
   initFate();dealHand(3);snapAtlas();
 }
@@ -890,7 +902,9 @@ function labelMasses(g){
 function serialize(){return JSON.stringify(Object.assign({},S,{owner:Array.from(S.owner),farm:Array.from(S.farm)}))}
 function restore(text){
   const o=JSON.parse(text);if(!o||o.v!==3||!Array.isArray(o.owner))return false;
-  o.owner=Int16Array.from(o.owner);o.farm=Uint8Array.from(o.farm||[]);if(o.farm.length!==N)o.farm=new Uint8Array(N);S=o;G=genTerrain(S.seed,S.cfg&&S.cfg.land);labelMasses(G);const fresh0=!S.fate;initFate();if(fresh0)dealHand(3);if(!S.atlas.length)snapAtlas();
+  o.owner=Int16Array.from(o.owner);o.farm=Uint8Array.from(o.farm||[]);if(o.farm.length!==N)o.farm=new Uint8Array(N);S=o;
+  S.laws=S.laws||[];S.marks=S.marks||[];S.fields=S.fields||[];S.tales=S.tales||{};TOPT.volc=S.laws.includes('ashen')?.22:.05;
+  G=genTerrain(S.seed,S.cfg&&S.cfg.land);labelMasses(G);const fresh0=!S.fate;initFate();if(fresh0)dealHand(3);if(!S.atlas.length)snapAtlas();
   X.names=new Set([...S.sets.map(s=>s.name),...S.ruins.map(r=>r.name)]);
   for(const r of S.realms){const c=realmColor(r.id);r.color=c.css;r.rgb=c.rgb;if(!r.motto)r.motto=makeMotto(r.race)}
   agg();computeBorders();scarMul();X.silent=true;buildNetworks();X.silent=false;farmDirty=true;return true;

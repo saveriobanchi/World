@@ -47,5 +47,7 @@ Everything follows from that picture.
 ## Motion
 Ease is `cubic-bezier(.2,.8,.2,1)`, at 200–500ms. The hand rises as one, then the card under the pointer lifts. Sealed cards glow slowly. Chosen cards are dealt in with a short stagger. A played card flies to its target, then burns away in a red ripple on the map. There is no bounce or wobble. Reduced motion turns off flights and pulses.
 
+The chart itself is alive, but only where something happens. Every effect is anchored to an event at its place on the map, and drawn in the chart's own materials: ink spatter, smoke, embers, watercolour washes and engraved stamps. Light (rays, flashes, aurora) is added, never painted over the paper. Effects scale with the event's weight: a skirmish puffs, a battle of thousands bursts and shakes the table. Ambient life (ships, caravans, whales, snow, leaves) is sparse and slow, so the eye rests on the chart and goes to the news.
+
 ## Voice
-The chronicle is a historian: past tense, specific, a little dry. Omens are spoken by Fate in the second person on the card ("Lay this on a city…") and then recorded by the historian in the third person ("Fate laid the Tower upon Velmar.").
+The chronicle is a historian: past tense, specific, a little dry. Omens are spoken by Fate in the second person on the card ("Lay this on a city…") and then recorded by the historian in the third person ("Fate laid the Tower upon Velmar."). Claude writes in the historian's voice for the Unwritten, and in the voice of the world's own people, told by the fire, for legends. What Claude writes is always shown as plain text, never as markup.

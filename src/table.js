@@ -9,7 +9,7 @@ const roman0=n=>n===0?'0':roman(n);
 const cardArt=k=>(ART.arcana&&ART.arcana[k])||'';
 const plateArt=k=>(ART.plate&&ART.plate[k])||cardArt('back');
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-const ON_SHORT={s:'on a town',r:'on a realm',l:'on open land',a:'on the wild or the deep',w:'on the whole world'};
+const ON_SHORT={s:'on a town',r:'on a realm',l:'on open land',a:'on the wild or the deep',x:'anywhere at all',w:'on the whole world'};
 
 // a wax seal: an uneven red disc pressed with a four-point star
 const SEAL=(()=>{let d='';for(let i=0;i<=28;i++){const a=i/28*Math.PI*2,r=18+Math.sin(i*2.7)*1.1+Math.cos(i*1.3)*.8;d+=(i?'L':'M')+(20+Math.cos(a)*r).toFixed(1)+' '+(20+Math.sin(a)*r).toFixed(1)}
@@ -87,6 +87,7 @@ function castHow(k){const A=ARCANA[k],v=casting&&casting.valid;
   if(A.on==='s')return'Every town is ringed in red. Choose one.';
   if(k==='founder')return'Choose open land, away from any town.';
   if(k==='horde')return'Choose wild land far from any town.';
+  if(A.on==='x')return`Choose any place: a city, a field, the open sea. ${AI.ok?'Claude':'Chance'} will write what happens there.`;
   return'Choose a place in the wild, or out on the deep.'}
 function beginCast(k){
   if(scrub)clearScrub();hideReading();fateEl.classList.remove('raised');
@@ -201,7 +202,7 @@ $('#threadBtn').addEventListener('click',()=>{if(!sel)return;const ref=sel.t+sel
 /* ---------- genesis ---------- */
 const gform=$('#genesis');
 function openGenesis(){
-  $('#gName').value='';$('#gName').placeholder='left to chance';$('#gSeed').value='';$('#gSeed').placeholder=String((Math.random()*1e6)|0);
+  $('#gName').value='';$('#gName').placeholder='left to chance';dreamStatus('Claude will name its peoples, faiths, laws, marvels and first legends.');dreamBusy(false);$('#gSeed').value='';$('#gSeed').placeholder=String((Math.random()*1e6)|0);
   gform.hidden=false;$('#scrim').hidden=false;$('#settings').hidden=true;$('#settingsBtn').setAttribute('aria-expanded','false');setTimeout(()=>$('#gName').focus(),20);
 }
 function closeGenesis(){gform.hidden=true;$('#scrim').hidden=true}
@@ -209,13 +210,14 @@ for(const grp of $$('#genesis .choice'))grp.addEventListener('click',e=>{const b
   if(grp.classList.contains('multi')){const on=b.getAttribute('aria-pressed')==='true';if(on&&grp.querySelectorAll('[aria-pressed="true"]').length===1)return;b.setAttribute('aria-pressed',String(!on))}
   else for(const o of grp.querySelectorAll('button'))o.setAttribute('aria-pressed',String(o===b))});
 $('#gCancel').addEventListener('click',closeGenesis);
-gform.addEventListener('submit',e=>{e.preventDefault();
+gform.addEventListener('submit',async e=>{e.preventDefault();if($('#gGo').disabled)return;
   const val=k=>gform.querySelector(`.choice[data-k="${k}"] [aria-pressed="true"]`).dataset.v;
   const cfg={name:$('#gName').value.trim().slice(0,24)||null,land:val('land'),races:[...gform.querySelectorAll('.choice[data-k="races"] [aria-pressed="true"]')].map(b=>b.dataset.v),
     peoples:+val('peoples'),monsters:+val('monsters'),magic:+val('magic'),fate:+val('fate')};
   if(cfg.name)cfg.name=cfg.name.replace(/\b\w/g,m=>m.toUpperCase());
   const sv=($('#gSeed').value.trim()||$('#gSeed').placeholder);let seed=/^\d+$/.test(sv)?(+sv)%2147483647:0;
   if(!seed){for(const ch of sv)seed=(seed*31+ch.charCodeAt(0))>>>0;seed%=2147483647}
+  try{const d=await maybeDream(cfg.races);if(d){cfg.dream=d;if(d.land)cfg.land=d.land}}catch(err){return}
   closeGenesis();if(scrub)clearScrub();if(casting)endCast();genesis(seed,cfg);
 });
 

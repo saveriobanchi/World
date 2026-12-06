@@ -6,6 +6,8 @@ Time passes in seasons, four to a year. At normal speed a year takes about four 
 
 You can simply watch. You can also take a seat at the table as **Fate**: hold a hand of tarot omens, lay them on the world and see what history makes of them.
 
+No two worlds are alike. Each one is born with its own laws of nature, its own languages, its own marvels and its own portents. When the atlas is opened inside Claude, Claude can dream a world from a single line, write events no rule would produce, and tell the legend of anything on the map.
+
 ## Fate's table
 
 - **Genesis.** Every world begins in a dialog where you choose:
@@ -13,7 +15,8 @@ You can simply watch. You can also take a seat at the table as **Fate**: hold a 
   - the shape of the lands: scattered isles, continents, or one great land;
   - which peoples awaken, and how many hearths they light;
   - how common monsters are and how strong magic runs;
-  - how generous Fate's hand will be, from every six years to "only watch".
+  - how generous Fate's hand will be, from every six years to "only watch";
+  - optionally, a premise for Claude to dream from (see *Claude at the table*).
 
   The same seed and choices always grow the same world.
 - **First seat.** The first time you open the atlas, three cards explain the table: *Watch*, *Lay omens*, *Follow & foresee*. They can be reopened from settings under *How to play*.
@@ -42,6 +45,7 @@ You can simply watch. You can also take a seat at the table as **Fate**: hold a 
   | XVII | The Wonder | a city | a wonder of the world is raised |
   | XVIII | The Voyage | a realm with a harbour | its ships plant a colony on a far shore |
   | XIX | The Oath | a realm | a great captain swears to lead its armies |
+  | XX | The Unwritten | anywhere, land or sea | something no rule of the world would produce: Claude writes it, or chance does |
 
   The historian records every omen in the chronicle ("Fate laid the Tower upon Velmar."), and played omens stay marked on the map and on the atlas of years.
 - **Prophecies.** From time to time Fate speaks a prophecy with a deadline. Its line sits above your hand: *Before anno 412, the Kragul Warband shall hold 12 towns.* Prophecies are drawn from the living world: a troubled realm shall be broken, a growing one shall hold more towns, a challenger shall become the greatest realm in the known world, the world shall know ten years without war, a faith shall be kept across a larger share of the known world, a named beast shall be slain, a city shall grow greater than any before it, a realm shall enter a new age. Left alone, history keeps about a third of them. The omens that may serve each prophecy are named, and laying them at the right moment tips the rest. A kept prophecy earns a sealed gift of three omens. One that runs out of time is simply recorded as having come to nothing.
@@ -67,6 +71,57 @@ Each world grows from a random seed: continents with ridged mountain chains, riv
 - **The wider world.** Long winters, eruptions, floods, great fires, festivals, tournaments, comets, eclipses, nomad hordes from the wastes and wild-magic blights all occur.
 - **Records.** The world keeps an almanac: greatest city, longest reign, bloodiest battle, deadliest plague and more.
 
+## Every world is different
+
+- **Laws of the world.** Each world is born under two or three laws, drawn from sixteen, that bend its whole history:
+
+  | Law | What it changes |
+  |---|---|
+  | Two moons | floods, eclipses and sea serpents |
+  | Restless mountains | volcanoes are many, and earthquakes common |
+  | Cruel winters | long winters come far more often, and frost bites harder |
+  | Sickly winds | sickness spreads faster and further |
+  | An age of dragons | more monsters, and most of them dragons |
+  | Wild magic | mages are many, wild-magic blights spread, and witchlight surges across the land |
+  | The gods frown on war | wars are rarer and peace comes sooner |
+  | Blood feuds | wars are many |
+  | The gods walk near | prophets, conversions and miracles |
+  | A generous earth | towns grow larger |
+  | The sea calls | ships sail further, colonies spread, pirates prosper, whales are many |
+  | Ruins of an elder race | relics of a vanished people lie everywhere |
+  | Riders from the wastes | nomad hordes ride out often |
+  | An age of heroes | heroes rise and slay monsters |
+  | Falling stars | comets and starfalls, which leave craters of star-iron |
+  | The woods are awake | ancient trees, and woods that swallow small villages |
+
+  The laws are written at the head of the chronicle and listed in the Almanac.
+- **Tongues.** Every people speaks a language made for that world: one of eighteen families (hearth, imperial, steppe, sun-land, northern and fen tongues for humans; leaf, sylvan and star for elves; stone, deep and iron for dwarves; war, ash and blood for orcs; shire, meadow and dyke for halflings), with its own invented roots and borrowings from neighbouring dialects. Towns, realms, rulers and heroes are named in it, so the elves of one world sound nothing like the elves of the next.
+- **Marvels.** Each world has named landmarks on the chart: volcanoes that sleep for lifetimes and wake in fire, great trees that draw pilgrims, standing stones that sing on the longest night, whirlpools that drag down merchant fleets, and the ruins of the people who came before everyone else, where delvers find relics or wake a lich. Every marvel has its own sheet and its own chronicle.
+- **Portents.** Small strange happenings fill the chronicle between the great events: an oak blooms in winter, every candle in a city gutters blue, a girl dreams the names of every ruler to come.
+- **Names.** Wars, faiths, plagues, wonders and outlaw bands are named from the world's own history and peoples: *the War of the Severed Hand*, *the Quiet Way of Thanor*, *the Weeping Cough*.
+
+## The living chart
+
+The map moves. Each event plays out where it happens, in the engraved style of the chart:
+
+- **War.** Armies march as engraved columns, cavalry or camel riders under their realm's pennant, raising dust. They pitch tents at a siege, where the walls smoke and burn. Battles burst in ink, smoke and sparks, stamped with crossed blades, and old battlefields stay marked with the year.
+- **Monsters.** Dragons circle their lairs with their shadow beneath them, swoop on towns and breathe fire. Sea serpents coil in rings of ripples. Giants stride the hills and crack the ground. Liches gather shadow.
+- **The sea and the roads.** Cogs, carracks and galleons (by the realm's seafaring) sail the sea lanes with wakes and pennants, caravans of camels cross the trade roads, and whales breach in the open sea. Colonists sail out to their new shore.
+- **Calamity and wonder.** Cities burn, volcanoes erupt in plumes of smoke, embers and ash, earthquakes shake the chart and crack the land, floods ripple outward, plagues drift as miasma behind a stalking reaper. Prophets and miracles shine with rays of light, wonders rise in gold, falling stars streak across the sky and strike, wild magic flickers as aurora, and comets and eclipses cross the heavens.
+- **Seasons.** Snow falls in winter, leaves drift in autumn, and the sea glints in summer.
+
+Every effect follows the camera and pauses with the world. Reduced motion turns off the shaking and flights.
+
+## Claude at the table
+
+When the atlas is opened inside Claude (the published page), Claude can write into the world. Each feature runs only when you ask for it, the first use asks your permission, and everything works without Claude too.
+
+- **Dream a world.** In Genesis, write a line such as *a drowned world of island monasteries where the old gods sleep under the tide*. Claude invents the world's name and first age, its laws, the vanished people who came before, the sound of each people's language, their first faiths, the names of its marvels, and two or three creation legends. The simulation then grows the world from them.
+- **The Unwritten.** The twenty-first arcanum can be laid anywhere. Claude reads the place (the realm, the nearest town, the marvels and beasts nearby, what happened there lately) and writes one strange event: a plague with a name, a stone circle that rises overnight, a faith born from a mute girl's words, a monster that wakes. The simulation carries it out. Without Claude, chance writes it from the atlas's own book of strange tales.
+- **Legends.** Every realm, town, figure, beast, war and marvel has a *Tell its legend* button. Claude reads its chronicle and tells its story the way the world's people would tell it by the fire. The legend streams in as it is written, and is kept with the world.
+
+In a saved copy of the page, or if Claude is declined, these buttons simply don't appear, and the world's names come from its own tongues.
+
 ## The interface
 
 The painted chart fills the screen. Almost nothing is boxed: the lenses, the legend, the prophecy and the atlas of years are set as type in the chart's dark margins. Cards are kept for things that are truly cards (omens, the folio, the cast) and are edged like tarot cards: a thin outer line, a finer inner line and a single star.
@@ -81,12 +136,13 @@ The painted chart fills the screen. Almost nothing is boxed: the lenses, the leg
   - *Realms:* each with its banner, vassals nested beneath their overlords.
   - *Figures*, the book of *Fate*, *Ages* and the *Almanac*.
 - **Hover** anything on the chart for a slip with its name and kind, and the hint to click it open.
-- **Character sheets** open for every realm, city, army, war, beast and person:
+- **Character sheets** open for every realm, city, army, war, beast, person and marvel:
   - **Heading:** a hanging banner, the name in spaced capitals, the house line and the realm's tagline (*Unity. Valour. Mercy.*), and notched status tags.
   - **The ruler's saying** as a quote.
   - **Attribute bars** measured against the leading realm of the world: population, territory, treasury, military, stability and learning.
-  - **The rest:** the crown and its heirs, peoples, faith, knowledge, works, friends and foes, holdings, the line of rulers, and the chronicle.
-- **Heralds** announce great events, and the **Index** (`/` or Ctrl/Cmd+K) finds anything by name.
+  - **The rest:** the crown and its heirs, peoples, faith, knowledge, works, friends and foes, holdings, the line of rulers, the legend (with Claude), and the chronicle.
+- **The Almanac** opens with the world's laws and its marvels, then its peoples, faiths, the frontier of knowledge and its records.
+- **Heralds** announce great events, and the **Index** (`/` or Ctrl/Cmd+K) finds anything by name, marvels included.
 - **Keyboard:** `Space` pause, `1`–`5` pace, `F` follow, `B` codex, `Esc` puts back a card, closes a sheet or overlay, or returns to the present.
 
 The world is saved in your browser and catches up while you are away (two years per minute, up to 250 years).
@@ -103,11 +159,12 @@ The world is saved in your browser and catches up while you are away (two years 
 
 ## Building
 
-The source lives in `src/`: `art`, `icons`, `core`, `data`, `terrain`, `heraldry`, `sim`, `fate` (omens, sealed offers, prophecies, the red thread and the atlas of years), `render`, `audio`, `ui`, `table` (the hand and its reading, choosing and casting omens, prophecies, the book of Fate, the thread card, genesis, the first-seat introduction and the scrubber) and `main`, plus `style.css` and `shell.html`. `PRODUCT.md` and `DESIGN.md` describe what the atlas is for and how it should look. `./build.sh` inlines everything into `world.html` (the published page) and `index.html` (standalone). `src/icons.js` is generated by `tools/extract_icons.py` from the `@iconify-json/game-icons` npm package. `src/art.js` is generated by `tools/pack_art.py`, which packs the images in `assets/` (map stamps, heraldic charges, domain emblems, tarot arcana, plates, compass rose and title card) as WebP and JPEG data URIs. `tools/slice_cards.py` cuts the generated tarot sheets into single cards, and tones the plates to the arcana's ivory and gold.
+The source lives in `src/`: `art`, `icons`, `core`, `data`, `lore` (laws of the world, tongues, marvels, portents and names), `terrain`, `heraldry`, `sim`, `fate` (omens, sealed offers, prophecies, the red thread and the atlas of years), `fx` (the living chart: particles, scripted moments, ships, caravans, armies, beasts and marvels), `render`, `audio`, `ai` (Claude at the table: dreaming, the Unwritten and legends, through the artifact `sample` capability), `ui`, `table` (the hand and its reading, choosing and casting omens, prophecies, the book of Fate, the thread card, genesis, the first-seat introduction and the scrubber) and `main`, plus `style.css` and `shell.html`. `PRODUCT.md` and `DESIGN.md` describe what the atlas is for and how it should look. `./build.sh` inlines everything into `world.html` (the published page) and `index.html` (standalone). `src/icons.js` is generated by `tools/extract_icons.py` from the `@iconify-json/game-icons` npm package. `src/art.js` is generated by `tools/pack_art.py`, which packs the images in `assets/` (map stamps, heraldic charges, domain emblems, tarot arcana, plates, compass rose and title card) as WebP and JPEG data URIs. `tools/slice_cards.py` cuts the generated tarot sheets into single cards, and tones the plates to the arcana's ivory and gold. `tools/cut_symbols.py` cuts the engraved map symbols (armies, ships, beasts, marvels) out of their sheets onto transparent ground.
 
 ## Credits
 
 - Emblems, symbols and heraldic charges: [game-icons.net](https://game-icons.net) by Lorc, Delapouite and contributors, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
-- Engraved art in `assets/` (the twenty tarot arcana and their back, the plates of the introduction, map stamps, heraldic charges, domain emblems, compass rose, title card): generated with [Higgsfield](https://higgsfield.ai), then sliced and cleaned for the atlas.
+- Engraved art in `assets/` (the twenty-one tarot arcana and their back, the plates of the introduction, map stamps, the engraved map symbols of armies, ships, beasts and marvels, heraldic charges, domain emblems, compass rose, title card): generated with [Higgsfield](https://higgsfield.ai), then sliced and cleaned for the atlas.
+- Particles, ink bursts, smoke, fire, rays and the aurora are drawn by the atlas at run time.
 - Fonts: Cormorant Garamond and Jost from Google Fonts, SIL Open Font License.
 - Banners, ornaments, the moon clock, paper textures and the terrain itself are drawn or generated by the atlas.

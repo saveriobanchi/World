@@ -32,7 +32,7 @@ function showBanner(years,events){
   el.hidden=false;$('#scrim').hidden=false;$('#bannerOk').onclick=()=>{el.hidden=true;$('#scrim').hidden=true};
 }
 function afterLoad(){
-  sel=null;navStack.length=0;fx.length=0;fresh=[];dirtyPol=true;dirtyNet=true;farmDirty=true;chartDirty=true;view.z=1;cam=null;clampView();
+  sel=null;navStack.length=0;fx.length=0;clearFx();fresh=[];dirtyPol=true;dirtyNet=true;farmDirty=true;chartDirty=true;view.z=1;cam=null;clampView();
   clouds=makeClouds(S.seed);
   renderHeader();rebuildLog();setTab(tab);renderLegend();renderHand(true);renderThread(true);renderProphecy(true);
   $('#loading').hidden=true;setTimeout(maybeIntro,400);
@@ -43,7 +43,7 @@ function genesis(seed,cfg){
 }
 $('#loadCard').src=ART.card;
 function start(data){
-  resize();
+  resize();aiInit();
   loadArt().then(()=>setTimeout(()=>{
     let ok=false;
     if(data&&data.save){try{ok=restore(data.save)}catch(e){ok=false}}

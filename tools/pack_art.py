@@ -25,9 +25,11 @@ def silhouette(alpha):
     s = Image.fromarray((inside * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
     return np.asarray(s).astype(np.float32) / 255
 
-def stamp(path):
-    im = np.asarray(Image.open(path).convert('RGBA')).astype(np.float32) / 255
-    ink = im[..., 3]; fill = silhouette(ink) * 0.94
+def stamp(path, size=None, fill=0.94):
+    src = Image.open(path).convert('RGBA')
+    if size: src = src.resize((size, size), Image.LANCZOS)
+    im = np.asarray(src).astype(np.float32) / 255
+    ink = im[..., 3]; fill = silhouette(ink) * fill
     paper = np.array([0.87, 0.81, 0.68]); inkc = np.array([0.15, 0.12, 0.09])
     a = ink + fill * (1 - ink)
     rgb = (inkc * ink[..., None] + paper * (fill * (1 - ink))[..., None]) / np.maximum(a[..., None], 1e-4)
@@ -46,6 +48,7 @@ def plain(path, size=None, **kw):
 
 art = {
     'stamp': {os.path.basename(f)[:-4]: stamp(f) for f in sorted(glob.glob(f'{A}/stamps/*.png'))},
+    'sym': {os.path.basename(f)[:-4]: stamp(f, 176, 0 if 'whirl' in f else 0.94) for f in sorted(glob.glob(f'{A}/symbols/*.png')) if not f.endswith('whirl.png')},
     'charge': {os.path.basename(f)[:-4]: plain(f, quality=90) for f in sorted(glob.glob(f'{A}/charges/*.png'))},
     'emblem': {os.path.basename(f)[:-4]: mask(f, 112) for f in sorted(glob.glob(f'{A}/emblems/*.png'))},
     'arcana': {os.path.basename(f)[:-4]: plain(f, (240, 360), quality=80) for f in sorted(glob.glob(f'{A}/arcana/*.jpg'))},
